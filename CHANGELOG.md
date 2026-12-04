@@ -1,3 +1,37 @@
+# Unreleased
+
+## Links in docs: `/link`
+- Type **`/link`** in a doc, then a page name or a web address. A small list appears: pick a page of this project, or press **Enter** for the website, and the block becomes a clickable link.
+  - `/link meeting` → choose from the matching pages (Docs, Boards, Tables, Whiteboards, Designs; deleted pages are not offered).
+  - `/link example.com` or `/link https://example.com/a` → a link to that website. Text after the address becomes the label: `/link example.com Our site`.
+  - **Link** is also in the **`/`** menu. Arrow keys and Enter/Tab choose, Esc closes. `/link` is not a command inside code blocks, and not in read-only projects.
+- **Select text → 🔗** now also has **Or find a page…**, so selected text can link to a page as well as a website.
+- Clicking a link in a doc opens it: a page link goes to that page (a link to a deleted page says so), a web link opens in your browser. **Alt+click** puts the cursor inside a link so its text can be edited; selecting link text shows the toolbar, where the link can be changed or removed.
+- Page links are saved as `<a href="#page=ID" data-pg="ID">`; the doc sanitizer (`cleanH`) now keeps them, and re-saving no longer drops `target`/`rel` on web links. Page links show the page's name as it was when linked.
+
+## Links open in your browser (desktop and mobile app)
+- **Terms, Privacy, Report an issue, Docs** and any web link now open in the **system browser** instead of a local copy inside the app. Pages of the website open at the public site (`MOSAIC_SITE` in `config.js`, default `https://zergrjdev.github.io/Mosaic/`), so `legal.html#terms` lands on the right section.
+- New app endpoint `POST /__open?url=…` (Qt `AssetServer` and the Rust shell): same-origin check as `/__save`, accepts only `http`, `https` and `mailto` links, refuses everything else. `MOSAIC_OPEN_LOG=<file>` writes the address to a file instead of starting a browser (for tests).
+- Android: `platform/android/AndroidManifest.xml` declares `<queries>` for web and mail links (needed on Android 11+).
+- Tested: `app.js` bridge, sanitizer and the whole `/link` flow in jsdom (48 checks). **Not tested:** the Qt/C++ and Rust code (no Qt or Rust toolchain was available), the toolbar's page picker (needs a real browser's `execCommand`), and a real browser opening on each platform.
+
+## Editor fixes (whiteboard, docs, notes, text, scrollbars)
+- **Whiteboard shapes** are clean by default: new rectangles, ellipses and diamonds have **no fill** and crisp edges. The hand-drawn look is still available as **Sketchy / Very sketchy** in the shape's settings, and **No fill / Solid / Hatch / Cross-hatch** is a real choice (picking a colour turns the fill on). Whiteboard text no longer uses the handwriting font.
+- **Docs**: select text and a toolbar appears with bold, italic, underline, strikethrough, code, link, text size, text colour, highlight, clear formatting and **Turn into** (heading, list, to-do, quote, callout, code). It only shows while text is selected; the always-visible row of block types is gone (the `/` menu still inserts every block). Formatting survives pressing Enter in the middle of a block and is kept in the HTML export.
+- **Notes can only be created on boards.** Whiteboards and design pages no longer create notes (double-click on a whiteboard adds a text box instead; on a design page it does nothing). Comment cards are unaffected.
+- **Text size and colour** now work everywhere: a size box plus A−/A+ (which step from the size you actually see) and a text colour picker with reset. Whiteboards used to force a fixed 21px size, which is why size did nothing there.
+- **Scrollbars** are thin and neutral on every platform, instead of Windows' thick grey ones.
+
+## Free AI assistant & MCP plugin (Plugin store, off by default)
+- New plugin **Free AI assistant & MCP** in `store-plugins/free-ai-assistant/`. Submit it via Settings → Plugins → Submit a plugin, approve it in the Review queue, then install it from the store. It needs no account and no API key: **Auto** mode uses a local Ollama server if one is running, otherwise the free anonymous Pollinations text service (one small model, about one request per 30 seconds per IP; the plugin paces itself and waits out the limit).
+- Chat panel (toolbar **AI** button or the command palette). The assistant can read page names and the open page's text (switch off in settings), and proposes changes (add notes, append doc blocks, add table rows, create pages) that only happen after you press **Apply**.
+- **MCP**: connect Streamable HTTP MCP tool servers in the plugin's settings card; every MCP tool call asks first unless you allow read-only tools to run on their own.
+- The first message to a cloud service asks you to confirm what will be sent. Custom OpenAI-compatible servers are also supported.
+
+## Plugin store: submit form fixes
+- **Submit for review** no longer fails silently: problems are shown (and toasted) under the form, native browser validation popups (invisible in some web views) are off, and database errors are shown in full.
+- You can **drop** `manifest.json` and `main.js` anywhere on the page, pick both at once with **Choose files…**, or **paste** the manifest JSON; the id is also read from the code. Drops no longer end up as file cards on the board.
+
 # Mosaic 1.3.1
 
 ## Fixes

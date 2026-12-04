@@ -1,0 +1,24 @@
+{
+  "id": "free-ai-assistant",
+  "name": "Free AI assistant & MCP",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "author": "Mosaic",
+  "description": "AI chat panel that works with no account and no API key: local Ollama if it is running, otherwise the free Pollinations service. Can read your project, add notes, doc text, table rows and pages after you approve, and call MCP tool servers.",
+  "permissions": [
+    "project.read",
+    "project.write",
+    "ui.toolbar",
+    "ui.settings",
+    "ui.panel",
+    "ui.commands",
+    "storage",
+    "network"
+  ],
+  "hosts": [
+    "https://text.pollinations.ai",
+    "http://127.0.0.1:*",
+    "http://localhost:*"
+  ],
+  "userHosts": true
+}

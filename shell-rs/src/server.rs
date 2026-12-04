@@ -138,6 +138,9 @@ fn handle(mut req: Request, sh: &Shared) {
     if method == Method::Post && raw_path == "/__save" {
         return handle_save(req, sh, query);
     }
+    if method == Method::Post && raw_path == "/__open" {
+        return handle_open(req, sh, query);
+    }
     if raw_path == "/__window" {
         return handle_window(req, sh, &method, query);
     }
@@ -215,6 +218,33 @@ fn handle_window(req: Request, sh: &Shared, method: &Method, query: &str) {
     text(req, 200, "ok")
 }
 
+/// Only web links and mail links may be handed to the system browser.
+pub fn openable_url(raw: &str) -> Option<String> {
+    let t = raw.trim();
+    if t.is_empty() || t.len() > 4096 || t.chars().any(|c| c.is_control() || c.is_whitespace()) { return None; }
+    let lower = t.to_ascii_lowercase();
+    let web = lower.strip_prefix("https://").or_else(|| lower.strip_prefix("http://"));
+    if let Some(rest) = web {
+        let host = rest.split(|c| c == '/' || c == '?' || c == '#').next().unwrap_or("");
+        return (!host.is_empty() && !host.starts_with('@')).then(|| t.to_string());
+    }
+    lower.strip_prefix("mailto:").filter(|r| !r.is_empty()).map(|_| t.to_string())
+}
+
+/// POST /__open?url=…  opens a link in the system browser (Terms, Privacy, Docs, links inside docs).
+fn handle_open(req: Request, sh: &Shared, query: &str) {
+    if !from_our_page(&req, sh.port) { return text(req, 403, "Forbidden"); }
+    let Some(url) = query_param(query, "url").and_then(|u| openable_url(&u)) else { return text(req, 400, "Not a web link") };
+    // Automation / testing: write the address to a file instead of starting a browser.
+    if let Some(log) = std::env::var_os("MOSAIC_OPEN_LOG").filter(|p| !p.is_empty()) {
+        use std::io::Write;
+        let ok = fs::OpenOptions::new().create(true).append(true).open(log).and_then(|mut f| writeln!(f, "{url}")).is_ok();
+        return text(req, if ok { 200 } else { 500 }, if ok { "opened" } else { "failed" });
+    }
+    let ok = opener::open(&url).is_ok();
+    text(req, if ok { 200 } else { 500 }, if ok { "opened" } else { "failed" })
+}
+
 fn handle_save(mut req: Request, sh: &Shared, query: &str) {
     if !from_our_page(&req, sh.port) { return text(req, 403, "Forbidden"); }
     let name = safe_file_name(&query_param(query, "name").unwrap_or_default());
@@ -250,6 +280,15 @@ mod tests {
         assert_eq!(safe_file_name("  "), "mosaic-export");
         assert_eq!(safe_file_name("C:\\x\\y.txt"), "y.txt");
         assert_eq!(safe_file_name(&"a".repeat(300)).len(), 120);
+    }
+    #[test]
+    fn only_web_and_mail_links_open() {
+        assert_eq!(openable_url("https://example.com/a?b=c#d").as_deref(), Some("https://example.com/a?b=c#d"));
+        assert_eq!(openable_url("HTTP://localhost:3000").as_deref(), Some("HTTP://localhost:3000"));
+        assert_eq!(openable_url("mailto:a@b.co").as_deref(), Some("mailto:a@b.co"));
+        for bad in ["", "file:///etc/passwd", "javascript:alert(1)", "https://", "https:///x", "data:text/html,hi", "ftp://x.org", "https://a b.com", "calc.exe", "mailto:"] {
+            assert_eq!(openable_url(bad), None, "{bad}");
+        }
     }
     #[test]
     fn query_and_types() {

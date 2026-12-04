@@ -10,6 +10,9 @@ One C++ codebase that builds Mosaic for 64-bit Windows, macOS, Linux, Android an
   It rejects path traversal and any `Host` header that isn't loopback.
 - **Exports:** web views don't handle downloads consistently, so the site (`web/js/app.js`) sends exports to the app
   (`POST /__save`, accepted only from the app's own page), and `qml/Main.qml` opens a native "Save as" dialog.
+- **Links:** links that leave the app (Terms, Privacy, Docs, Report an issue, links inside docs) are sent to the app too
+  (`POST /__open?url=…`, same checks, only `http(s)` and `mailto`) and open in the system browser. Website pages such as
+  `legal.html#terms` open at the public site (`MOSAIC_SITE` in `web/config.js`).
 - `src/main.cpp` starts the server and a Qt Quick window; `qml/Main.qml` is a full-window `WebView`.
 - Qt WebView picks the engine per platform (system web view on Android, iOS and macOS; Qt WebEngine on Windows and Linux).
 - Supabase, Google Fonts and your share links still use the internet exactly like the website does.

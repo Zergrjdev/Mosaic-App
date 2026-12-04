@@ -11,7 +11,8 @@ class QTcpSocket;
 //  * serves the web app from the Qt resource system (keeps the app's strict CSP, localStorage
 //    and Supabase auth working, which file:// does not), and
 //  * accepts "save this file" requests from the page (POST /__save) and hands them to the native
-//    Save dialog, because embedded web views do not handle <a download> consistently.
+//    Save dialog, because embedded web views do not handle <a download> consistently, and
+//  * opens web links in the system browser (POST /__open?url=…), for Terms, Privacy, Docs and links inside docs.
 class AssetServer : public QTcpServer
 {
     Q_OBJECT
@@ -56,6 +57,7 @@ private:
                 const Headers &headers, const QByteArray &body);
     void handlePlugins(QTcpSocket *socket, const QString &path, bool head);
     void handleSave(QTcpSocket *socket, const QByteArray &target, const Headers &headers, const QByteArray &body);
+    void handleOpen(QTcpSocket *socket, const QByteArray &target, const Headers &headers);
     void handleWindow(QTcpSocket *socket, const QByteArray &method, const QByteArray &target, const Headers &headers);
     bool fromOurPage(const Headers &headers) const;
     void respond(QTcpSocket *socket, int status, const QByteArray &reason,

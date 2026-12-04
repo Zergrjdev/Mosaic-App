@@ -10,6 +10,7 @@ const KEY='mosaic:store-plugins',MAX_CODE=300000;
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const C=()=>window.MosaicCtx||{},hash=s=>MZ.sha(String(s)),toast=(t,o)=>{try{M.toast(t,o)}catch(e){}};
 const date=d=>{try{return d?new Date(d).toLocaleDateString([], {dateStyle:'medium'}):''}catch(e){return''}};
+const clip=(t,n)=>{t=String(t==null?'':t);return t.length>n?t.slice(0,n)+'…':t};
 const ic=n=>window.MosaicIcons?MosaicIcons.svg(n):'';
 
 /* ---------- what is installed (on this device) ---------- */
@@ -115,26 +116,53 @@ async function storeView(el,nav,go,T){
   const r=rows.find(x=>rowEl?x.id===rowEl.dataset.row:x.pid===pidEl.dataset.pid);if(r)install(r,el,()=>go('store'))}}
 
 function readFile(inp,cb){const f=inp.files&&inp.files[0];if(!f)return;if(f.size>MAX_CODE+20000){toast('That file is too large.');return}const r=new FileReader();r.onload=()=>cb(String(r.result));r.readAsText(f)}
+let xuLoad=null,xuWired=false;
+function wireDrops(){if(xuWired)return;xuWired=true;
+ const live=()=>!!(xuLoad&&document.getElementById('xu-f')),files=e=>!!(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files')),zone=on=>{const z=document.getElementById('xu-drop');z&&z.classList.toggle('over',on)};
+ window.addEventListener('dragover',e=>{if(live()&&files(e)){e.preventDefault();e.stopPropagation();zone(true)}},true);
+ window.addEventListener('dragleave',e=>{if(!e.relatedTarget)zone(false)},true);
+ window.addEventListener('drop',e=>{if(live()&&files(e)){e.preventDefault();e.stopPropagation();zone(false);xuLoad(e.dataTransfer.files)}},true)}
 function submitView(el,nav,go,T){
  const ctx=C();if(!ctx.U||ctx.U.guest){el.innerHTML=head('submit',!!ctx.DEV)+'<div class="cd"><b>Sign in to submit a plugin</b><span class="msg">You need an account to upload plugins (guests can browse and install). Use “Sign in or create account” in the menu.</span></div>';el.onclick=nav;return}
  const perms=M.plugins.permissions;
  el.innerHTML=head('submit',!!ctx.DEV)+'<p class="msg">Upload a plugin for review. A reviewer reads the code before it is listed. A submission cannot be edited; to change it submit a new version. Plugin API: <button class="xlk2" data-n="docs">Docs</button>.</p>'
- +'<form id="xu-f" class="xu"><div class="row"><label class="grow">Name<input id="xu-name" maxlength="60" required></label><label>Version<input id="xu-ver" value="1.0.0" pattern="\\d+\\.\\d+\\.\\d+" required size="8"></label></div>'
+ +'<form id="xu-f" class="xu" novalidate><div class="row"><label class="grow">Name<input id="xu-name" maxlength="60" required></label><label>Version<input id="xu-ver" value="1.0.0" pattern="\\d+\\.\\d+\\.\\d+" required size="8"></label></div>'
  +'<label>Plugin id (3 to 41 characters: a-z, 0-9, -)<input id="xu-id" maxlength="41" pattern="[a-z0-9][a-z0-9-]{2,40}" required></label>'
  +'<label>Short description<input id="xu-desc" maxlength="400" required></label>'
  +'<label>Author name<input id="xu-by" maxlength="60" value="'+E(ctx.nm(ctx.U))+'"></label>'
  +'<fieldset><legend>Permissions it needs</legend>'+Object.keys(perms).map(k=>'<label class="ck"><input type="checkbox" name="xu-p" value="'+E(k)+'"><span><b>'+E(k)+'</b> · '+E(perms[k])+'</span></label>').join('')+'</fieldset>'
  +'<label>Servers it may contact (one per line, e.g. <code>https://api.example.com</code> or <code>http://127.0.0.1:*</code>)<textarea id="xu-hosts" rows="3" spellcheck="false"></textarea></label>'
  +'<label class="ck"><input type="checkbox" id="xu-uh"><span>Let people approve extra https servers one by one (<code>userHosts</code>)</span></label>'
- +'<div class="row"><label>Load manifest.json (optional)<input type="file" id="xu-mf" accept=".json,application/json"></label><label>Load main.js<input type="file" id="xu-cf" accept=".js,text/javascript"></label></div>'
+ +'<div id="xu-drop" class="xdrop">Drop <b>manifest.json</b> and <b>main.js</b> anywhere on this page, or <button type="button" id="xu-pick">Choose files…</button><input type="file" id="xu-ff" multiple hidden></div>'
+ +'<div class="row"><label>Load manifest.json (optional)<input type="file" id="xu-mf"></label><label>Load main.js<input type="file" id="xu-cf"></label></div>'
+ +'<label>Or paste manifest.json here (fills in the fields above)<textarea id="xu-mj" rows="3" spellcheck="false" class="xmono"></textarea></label>'
  +'<label>Code (the contents of main.js)<textarea id="xu-code" rows="12" spellcheck="false" class="xmono" required></textarea></label>'
- +'<div id="xu-out" role="status"></div><div class="row"><button type="button" id="xu-chk">Check</button><button class="pri" id="xu-go">Submit for review</button></div></form>';
+ +'<div id="xu-out" role="status"></div><div class="row"><button type="button" id="xu-chk">Check</button><button type="button" class="pri" id="xu-go">Submit for review</button></div></form>';
  const $=s=>el.querySelector(s);
  $('#xu-name').oninput=()=>{if(!$('#xu-id').dataset.t){$('#xu-id').value=$('#xu-name').value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,41)}};
  $('#xu-id').oninput=()=>{$('#xu-id').dataset.t='1'};
- $('#xu-mf').onchange=()=>readFile($('#xu-mf'),t=>{try{const m=JSON.parse(t);$('#xu-name').value=m.name||'';$('#xu-id').value=m.id||'';$('#xu-id').dataset.t='1';$('#xu-ver').value=m.version||'1.0.0';$('#xu-desc').value=m.description||'';if(m.author)$('#xu-by').value=m.author;
-   el.querySelectorAll('input[name=xu-p]').forEach(i=>i.checked=(m.permissions||[]).includes(i.value));$('#xu-hosts').value=(m.hosts||[]).join('\n');$('#xu-uh').checked=!!m.userHosts}catch(e){toast('That is not valid JSON.')}});
- $('#xu-cf').onchange=()=>readFile($('#xu-cf'),t=>{$('#xu-code').value=t});
+ const say=(t,bad)=>{$('#xu-out').innerHTML='<div class="xsf"><div class="'+(bad?'xsf-high':'xsf-ok')+'">'+E(t)+'</div></div>'};
+ const fillManifest=m=>{if(!m||typeof m!=='object'||Array.isArray(m))throw new Error('that is not a manifest');
+  $('#xu-name').value=m.name||'';$('#xu-id').value=m.id||'';$('#xu-id').dataset.t='1';$('#xu-ver').value=m.version||'1.0.0';$('#xu-desc').value=m.description||'';if(m.author)$('#xu-by').value=m.author;
+  el.querySelectorAll('input[name=xu-p]').forEach(i=>i.checked=(m.permissions||[]).includes(i.value));$('#xu-hosts').value=(m.hosts||[]).join('\n');$('#xu-uh').checked=!!m.userHosts};
+ const setCode=t=>{$('#xu-code').value=t;if(!$('#xu-id').value){const lit=/Mosaic\.plugin\s*\(\s*\{[\s\S]*?\bid\s*:\s*['"]([^'"]+)['"]/.exec(t);if(lit){$('#xu-id').value=lit[1];$('#xu-id').dataset.t='1'}}};
+ const readText=f=>f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>no(r.error);r.readAsText(f)});
+ const loadFiles=async list=>{const fs=[...(list||[])],done=[];
+  if(!fs.length){say('No file arrived. Some windows cannot pass files on: paste the manifest and the code into the boxes instead.',true);return}
+  for(const f of fs){
+   if(f.size>MAX_CODE+20000){say('“'+f.name+'” is too large.',true);continue}
+   try{const t=await readText(f);
+    if(/\.json$/i.test(f.name)){fillManifest(JSON.parse(t));done.push(f.name)}
+    else if(/\.m?js$/i.test(f.name)||/Mosaic\.plugin\s*\(/.test(t)){setCode(t);done.push(f.name)}
+    else say('Skipped “'+f.name+'”: only manifest.json and main.js are used.',true)
+   }catch(e){say('Could not read “'+f.name+'”: '+(e.message||e),true)}}
+  if(done.length)say('Loaded '+done.join(' and ')+'. Press Check, then Submit for review.')};
+ xuLoad=loadFiles;wireDrops();
+ $('#xu-pick').onclick=()=>$('#xu-ff').click();
+ $('#xu-ff').onchange=e=>{loadFiles(e.target.files);e.target.value=''};
+ $('#xu-mf').onchange=e=>{loadFiles(e.target.files);e.target.value=''};
+ $('#xu-cf').onchange=e=>{loadFiles(e.target.files);e.target.value=''};
+ $('#xu-mj').oninput=()=>{try{fillManifest(JSON.parse($('#xu-mj').value));say('Filled in from the pasted manifest.')}catch(e){}};
  const build=()=>{const manifest={id:$('#xu-id').value.trim(),name:$('#xu-name').value.trim(),version:$('#xu-ver').value.trim(),apiVersion:M.apiVersion||1,author:$('#xu-by').value.trim(),description:$('#xu-desc').value.trim(),
    permissions:[...el.querySelectorAll('input[name=xu-p]:checked')].map(i=>i.value)},hosts=$('#xu-hosts').value.split('\n').map(s=>s.trim()).filter(Boolean);
   if(hosts.length)manifest.hosts=hosts;if($('#xu-uh').checked)manifest.userHosts=true;return manifest};
@@ -152,11 +180,17 @@ function submitView(el,nav,go,T){
   return{m,code,errs}};
  $('#xu-chk').onclick=check;
  el.onclick=nav;
- el.onsubmit=async e=>{e.preventDefault();const r=check();if(r.errs.length)return;const go1=$('#xu-go');go1.disabled=true;
-  const m=r.m,row={pid:m.id,version:m.version,name:m.name,description:m.description,author:m.author||'',owner:ctx.U.id,owner_name:ctx.nm(ctx.U),manifest:m,code:r.code,sha256:hash(r.code)};
-  const{error}=await SB().from('mosaic_plugins').insert(row);
-  if(error){go1.disabled=false;$('#xu-out').innerHTML='<div class="xsf"><div class="xsf-high">'+E(/duplicate key|23505/.test(error.message+error.code)?'That version of “'+m.id+'” was already submitted. Raise the version number.':error.message)+'</div></div>';return}
-  toast('Submitted. A reviewer will look at it. Follow it under My submissions.');go('mine')}}
+ const submit=async()=>{const out=$('#xu-out'),btn=$('#xu-go');let r;
+  try{r=check()}catch(e){say('Could not check the form: '+(e.message||e),true);return}
+  if(r.errs.length){toast('Fix the problem shown under the form, then press Submit again.');try{out.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}return}
+  btn.disabled=true;out.insertAdjacentHTML('afterbegin','<p class="msg">Submitting…</p>');
+  try{const m=r.m,row={pid:m.id,version:m.version,name:m.name,description:m.description,author:m.author||'',owner:ctx.U.id,owner_name:ctx.nm(ctx.U),manifest:m,code:r.code,sha256:hash(r.code)};
+   const{error}=await SB().from('mosaic_plugins').insert(row);if(error)throw error;
+   toast('Submitted. A reviewer will look at it. Follow it under My submissions.');go('mine')}
+  catch(err){btn.disabled=false;const raw=String((err&&err.message)||err),dup=/duplicate key|23505/.test(raw+((err&&err.code)||''));
+   const msg=dup?'That version of “'+r.m.id+'” was already submitted. Raise the version number.':/does not exist|schema cache/i.test(raw)?'The store tables are not set up yet: run setup/plugin-store.sql in the central Supabase. ('+raw+')':raw;
+   say(msg,true);toast('Could not submit: '+clip(msg,80));try{out.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}};
+ $('#xu-go').onclick=submit;el.onsubmit=e=>{e.preventDefault();submit()}}
 
 const BADGE={pending:['warn','waiting for review'],approved:['ok','approved'],rejected:['err','rejected'],removed:['err','removed']};
 async function mineView(el,nav,T){

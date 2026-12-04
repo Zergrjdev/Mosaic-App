@@ -138,7 +138,7 @@ html{--bg:#f4f1ec;--pn:#fffdf9;--tx:#2b2a28;--mu:#8a847b;--bd:#e5dfd5;--ac:#e553
 #tabs{display:flex;gap:6px;padding:8px 14px 0;background:var(--pn);justify-content:center}#tabs button{padding:6px 16px;color:var(--mu);font-weight:500}#tabs button.on-btn{color:#fff}
 #tools{top:95px}
 .dia{background:var(--c);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);display:grid;place-items:center;text-align:center;box-shadow:none}.dia .tx{height:auto}
-body[data-k=w] .it .tx{font-family:Caveat,cursive;font-size:21px}body[data-k=w] .it[style*="font-family"] .tx{font-family:inherit}.code .e,.swc .tx{font-family:"JetBrains Mono",ui-monospace,monospace}
+body[data-k=w] .it .tx{font-family:inherit;font-size:inherit}body[data-k=w] .it:not(.text){font-size:16px}body[data-k=w] .it[style*="font-family"] .tx{font-family:inherit}.code .e,.swc .tx{font-family:"JetBrains Mono",ui-monospace,monospace}
 @media print{aside,header,#tabs,#dtb,#tools{display:none!important}body{overflow:visible}#app,main,#stage,#doc{display:block;position:static;height:auto;overflow:visible}}
 .rg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 body[data-k=w] .rect,body[data-k=w] .oval,body[data-k=w] .dia{background:none!important;clip-path:none;box-shadow:none;border-color:transparent}
@@ -211,7 +211,7 @@ body:not([data-pt=mila]) #tools :is([data-a=more],[data-a=trash]){display:none!i
 body:not([data-pt=excal]) #tools :is([data-a=laser],[data-a=zen],[data-a=grid]){display:none!important}
 #laser{position:absolute;inset:0;width:100%;height:100%;z-index:80;cursor:crosshair;touch-action:none}
 body.zen :is(#tools,#insp,header,aside,#zoom,#tabs,#emp,#kb){display:none!important}#zx{position:fixed;top:12px;right:12px;z-index:90;display:none}body.zen #zx{display:block}
-#xgb{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:99px;padding:9px 18px;font-size:13px;z-index:120;box-shadow:var(--sh)}#xgb a{color:var(--ac);font-weight:600}.xnl{margin-left:14px;color:var(--mu);text-decoration:none;font-size:14px}.xnl:hover{color:var(--tx)}</style><link rel="stylesheet" href="ui.css?v=77406af7">
+#xgb{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:99px;padding:9px 18px;font-size:13px;z-index:120;box-shadow:var(--sh)}#xgb a{color:var(--ac);font-weight:600}.xnl{margin-left:14px;color:var(--mu);text-decoration:none;font-size:14px}.xnl:hover{color:var(--tx)}</style><link rel="stylesheet" href="ui.css?v=f16a97f6">
 </head>
 <body>
 <div id="boot" role="status" aria-live="polite" aria-label="Loading Mosaic"><div class="bm"><span class="mk" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Mosaic</span></div><p>This is taking longer than usual…</p></div><noscript><p style="font:16px system-ui;padding:40px;max-width:520px;margin:auto">Mosaic needs JavaScript to run. Please turn it on in your browser settings and reload.</p></noscript><div id="app">
@@ -231,8 +231,8 @@ body.zen :is(#tools,#insp,header,aside,#zoom,#tabs,#emp,#kb){display:none!import
 <div id="ask" class="fl" hidden style="top:60px;left:50%;transform:translateX(-50%);gap:8px;padding:8px 12px"><b></b><input></div>
 </div></main></div>
 <input id="fi" type="file" accept="image/*" hidden>
-<script src="config.js?v=d3cbba96"></script><script src="js/app.js?v=820ef9db"></script><script src="vendor/supabase.js?v=d3846343"></script><script src="js/02.js?v=506dc98c"></script><script src="js/03.js?v=3d18418d"></script>
-<script src="js/icons.js?v=791aac75"></script><script src="vendor/lz-string.js?v=4a13d534"></script><script src="js/pack.js?v=7ae038d6"></script><script src="js/04.js?v=1b90dfc9"></script><script src="js/05.js?v=2913765b"></script><script src="js/06.js?v=8608452e"></script><script src="js/07.js?v=dc208aa0"></script><script src="js/08.js?v=60cb0770"></script><script src="js/09.js?v=cc8d1bce"></script><script src="js/10.js?v=85dba5e2"></script><script src="js/11.js?v=db248f7f"></script><style>
+<script src="config.js?v=d3cbba96"></script><script src="js/app.js?v=b929ad0a"></script><script src="vendor/supabase.js?v=d3846343"></script><script src="js/02.js?v=506dc98c"></script><script src="js/03.js?v=3d18418d"></script>
+<script src="js/icons.js?v=791aac75"></script><script src="vendor/lz-string.js?v=4a13d534"></script><script src="js/pack.js?v=7ae038d6"></script><script src="js/04.js?v=d4bc360d"></script><script src="js/05.js?v=2913765b"></script><script src="js/06.js?v=8608452e"></script><script src="js/07.js?v=dc208aa0"></script><script src="js/08.js?v=60cb0770"></script><script src="js/09.js?v=cc8d1bce"></script><script src="js/10.js?v=85dba5e2"></script><script src="js/11.js?v=db248f7f"></script><style>
 #pn{flex:1;font:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;padding:2px 6px;margin-left:-4px;min-width:0;text-overflow:ellipsis}
 #pn:hover:not(:disabled){border-color:var(--bd)}#pn:focus-visible{outline:2px solid var(--ac);background:var(--pn)}#fb{text-align:left}
 #ftoast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#191b24;color:#fff;padding:8px 14px;border-radius:99px;font-size:13px;z-index:90;box-shadow:var(--sh)}
@@ -259,7 +259,8 @@ body.zen :is(#tools,#insp,header,aside,#zoom,#tabs,#emp,#kb){display:none!import
 .pc .pn{font-size:17px;font-weight:650;color:var(--tx);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc .pn:hover{color:var(--ac)}
 .pc small{color:var(--mu)}.pc .ac{display:flex;gap:6px;margin-top:4px}.pc .ac button{font-size:12px;padding:3px 9px}
 .rl{align-self:flex-start;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}.rl.ow{background:#dcfae6;color:#067647}.rl.ed{background:#e0e7ff;color:#3538cd}.rl.rd{background:#fef0c7;color:#93370d}
-#xh .em{color:var(--mu)}.xg .em{grid-column:1/-1;margin:0}#xh .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#xhb{text-align:left;margin-bottom:6px}</style><script src="js/core.js?v=88f95a57"></script><script src="js/13.js?v=eb857e8a"></script><script src="js/14.js?v=8cebc446"></script><script src="js/gamedesign.js?v=c2b2c09d"></script><script src="js/ui.js?v=b266efcd"></script><script src="js/settings.js?v=00e154f7"></script><script src="js/15.js?v=8754f950"></script><script src="js/16.js?v=43b3686c"></script><script src="js/store.js?v=9ff5fbe5"></script><style>
+#xh .em{color:var(--mu)}.xg .em{grid-column:1/-1;margin:0}#xh .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#xhb{text-align:left;margin-bottom:6px}</style><script src="js/core.js?v=88f95a57"></script><script src="js/13.js?v=eb857e8a"></script><script src="js/14.js?v=8cebc446"></script><script src="js/gamedesign.js?v=c2b2c09d"></script><script src="js/ui.js?v=b266efcd"></script><script src="js/settings.js?v=00e154f7"></script><script src="js/15.js?v=8754f950"></script><script src="js/16.js?v=43b3686c"></script><script src="js/docfmt.js?v=a3dcac61"></script><script src="js/doclink.js?v=7ed62df5"></script>
+<script src="js/store.js?v=5b79a12b"></script><style>
 #clb{display:none!important}
 #xm{position:fixed;inset:0;z-index:400;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}#xm[hidden]{display:none}
 .mb{background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);width:min(640px,100%);max-height:88vh;display:flex;flex-direction:column}

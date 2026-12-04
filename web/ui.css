@@ -301,3 +301,54 @@ body.xfocus #app>main.xtb{padding-bottom:0}
 .xsc ul.xpl{margin:4px 0 8px;padding-left:18px;font-size:13px}
 .xdoc{max-height:68vh;overflow:auto;font-size:14px;line-height:1.55}.xdoc pre{background:var(--hv);padding:10px;border-radius:8px;overflow:auto;font:12px/1.5 ui-monospace,monospace}.xdoc code{font:12px ui-monospace,monospace;background:var(--hv);border-radius:4px;padding:0 4px}.xdoc pre code{background:none;padding:0}.xdoc table{border-collapse:collapse;width:100%}.xdoc th,.xdoc td{border:1px solid var(--bd);padding:4px 8px;text-align:left;vertical-align:top}.xdoc h1{display:none}.xdoc h2{margin-top:1.4em}
 #xm .xcl-list{max-height:200px;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:4px 10px;margin:6px 0}#xm .xokn{background:#1a8f4d18;border:1px solid #1a8f4d55;border-radius:8px;padding:6px 10px}
+
+.xsc .xdrop{border:2px dashed var(--bd);border-radius:10px;padding:12px;text-align:center;color:var(--mu);font-size:13px}.xsc .xdrop.over{border-color:var(--ac);background:var(--hv);color:var(--tx)}.xsc .xdrop button{margin-left:6px}
+
+/* ---- consistent, quiet scrollbars (Windows otherwise shows thick grey ones that clash with the theme) ---- */
+*{scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.5) transparent}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent}
+*::-webkit-scrollbar-thumb{background:rgba(128,128,128,.45);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:rgba(128,128,128,.7);border:2px solid transparent;background-clip:padding-box}
+
+/* ---- docs: block types live in the selection toolbar and the "/" menu; only the export buttons stay in the strip ---- */
+#dtb button[data-t]{display:none}
+#stb{position:fixed;z-index:80;display:flex;align-items:center;gap:2px;padding:4px;background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);max-width:calc(100vw - 16px)}
+#stb[hidden]{display:none}
+#stb>button{min-width:32px;height:32px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--tx);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+#stb>button:hover,#stb .stp button:hover{background:var(--hv)}
+#stb>button.on{background:var(--ac);color:#fff}
+#stb .sep{width:1px;height:20px;background:var(--bd);margin:0 3px;flex:none}
+#stb .a{border-bottom:3px solid #d93025;line-height:1.1;font-weight:700}
+#stb .h{background:#fff3a3;color:#191b24;padding:0 4px;border-radius:3px}
+#stb .stp{position:absolute;left:0;top:calc(100% + 6px);display:flex;flex-direction:column;gap:2px;min-width:180px;max-height:300px;overflow:auto;padding:6px;background:var(--pn);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+#stb .stp.up{top:auto;bottom:calc(100% + 6px)}
+#stb .stp[hidden]{display:none}
+#stb .stp button{border:0;background:transparent;color:var(--tx);font:inherit;font-size:14px;border-radius:8px;cursor:pointer}
+#stb .stp .row{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:0 8px;text-align:left}
+#stb .stp .sws{display:grid;grid-template-columns:repeat(8,26px);gap:4px;padding:2px}
+#stb .stp .swb{width:26px;height:26px;min-width:26px;padding:0;border-radius:50%;border:1px solid var(--bd)}
+#stb .stp .sz{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+#stb .stp .sz button{height:32px}
+#stb .stp .lk{display:flex;gap:6px;align-items:center}
+#stb .stp .lk input{flex:1;min-width:180px}
+#stb .stp .lkq{margin:4px 0 2px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:inherit;font:inherit;font-size:13px}
+#stb .stp .lkr{display:flex;flex-direction:column;gap:2px}
+#stb .stp .row small{margin-left:auto;color:var(--mu);font-size:11px}
+@media (pointer:coarse){#stb>button{min-width:44px;height:44px}#stb .stp .row,#stb .stp .sz button{min-height:44px}}
+
+/* links inside docs, and the /link picker (doclink.js) */
+.b .e a{color:var(--ac);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.b .e a[data-pg]{text-decoration:none;border-bottom:1px dotted var(--ac);font-weight:500}
+.b .e a[data-pg]::before{content:"↪\00a0";font-weight:400}
+#lkp{position:fixed;z-index:85;width:min(320px,calc(100vw - 16px));max-height:300px;overflow:auto;padding:4px;background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+#lkp[hidden]{display:none}
+#lkp .lkh,#lkp .lkn{padding:6px 10px;font-size:12px;color:var(--mu)}
+#lkp .lko{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:0 10px;text-align:left;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+#lkp .lko.on,#lkp .lko:hover{background:var(--hv)}
+#lkp .lko em{display:inline-flex;flex:none;width:18px;height:18px;color:var(--mu)}
+#lkp .lko em svg{width:18px;height:18px}
+#lkp .lko .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lkp .lko small{flex:none;color:var(--mu);font-size:11px}
+@media (max-width:760px){#lkp{left:8px!important;right:8px!important;width:auto}}
+@media (pointer:coarse){#lkp .lko{min-height:44px}}

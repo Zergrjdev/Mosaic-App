@@ -164,6 +164,7 @@ highlights the lines. The scan helps; it does not replace reading the code.
 
 ## Reference plugins
 - `plugins/example-asset-report` : a bundled example that adds an export format.
+- `store-plugins/free-ai-assistant` : an AI assistant & MCP plugin that needs no API key (local Ollama if running, otherwise the free Pollinations service). Submit it through Settings → Plugins → Submit a plugin. Shows `network` with `userHosts`, panels, commands, settings and approval before changes.
 - `store-plugins/ai-assistant` : the AI assistant & MCP plugin (Ollama, Claude, ChatGPT and more; MCP tool servers). It uses panels, commands,
   settings, `network` with `userHosts`, and shows how to ask before changing a project.
 

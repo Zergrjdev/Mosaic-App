@@ -1,6 +1,7 @@
 #include "AssetServer.h"
 
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QSettings>
@@ -120,6 +121,10 @@ void AssetServer::handle(QTcpSocket *socket, const QByteArray &method, const QBy
 
     if (method == "POST" && rawPath == "/__save") {
         handleSave(socket, target, headers, body);
+        return;
+    }
+    if (method == "POST" && rawPath == "/__open") { // open a web link in the system browser
+        handleOpen(socket, target, headers);
         return;
     }
     if (rawPath == "/__window") { // full screen and remembered window state
@@ -295,6 +300,36 @@ void AssetServer::handleSave(QTcpSocket *socket, const QByteArray &target, const
     const int id = nextId_++;
     pending_.insert(id, {socket, body});
     emit saveRequested(id, name);
+}
+
+// Hands a link to the system browser (or mail app). Only http(s) and mailto links are accepted.
+void AssetServer::handleOpen(QTcpSocket *socket, const QByteArray &target, const Headers &headers)
+{
+    if (!fromOurPage(headers)) {
+        respond(socket, 403, "Forbidden", "text/plain", "Forbidden");
+        return;
+    }
+    const int q = target.indexOf('?');
+    const QString raw = QUrlQuery(QString::fromLatin1(q < 0 ? QByteArray() : target.mid(q + 1)))
+                            .queryItemValue(QStringLiteral("url"), QUrl::FullyDecoded).trimmed();
+    const QUrl u(raw, QUrl::StrictMode);
+    const QString scheme = u.scheme().toLower();
+    const bool web = (scheme == QLatin1String("http") || scheme == QLatin1String("https")) && !u.host().isEmpty();
+    const bool mail = scheme == QLatin1String("mailto") && !u.path().isEmpty();
+    if (!u.isValid() || raw.size() > 4096 || (!web && !mail)) {
+        respond(socket, 400, "Bad Request", "text/plain", "Not a web link");
+        return;
+    }
+    // Automation / testing: write the address to a file instead of starting a browser.
+    const QString log = qEnvironmentVariable("MOSAIC_OPEN_LOG");
+    if (!log.isEmpty()) {
+        QFile f(log);
+        const bool ok = f.open(QIODevice::Append | QIODevice::Text) && f.write(u.toEncoded() + "\n") > 0;
+        respond(socket, ok ? 200 : 500, ok ? "OK" : "Error", "text/plain", ok ? "opened" : "failed");
+        return;
+    }
+    const bool ok = QDesktopServices::openUrl(u);
+    respond(socket, ok ? 200 : 500, ok ? "OK" : "Error", "text/plain", ok ? "opened" : "failed");
 }
 
 void AssetServer::completeSave(int id, const QUrl &target)
