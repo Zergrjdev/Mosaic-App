@@ -19,7 +19,7 @@ const sh=()=>{const f=pf[pi];if(!f){P.hidden=true;return}P.hidden=false;const k=
  s.style.cssText=`position:absolute;left:50%;top:50%;width:${f.w}px;height:${f.h}px;margin:${-f.h/2}px 0 0 ${-f.w/2}px;transform:scale(${k});overflow:hidden;background:${f.g2?`linear-gradient(135deg,${f.c||'#fff'},${f.g2})`:(f.c||'#fff')}`;
  Object.values(S.it).filter(j=>j.p===cur&&!j.del&&!j.hd&&j.ty!=='cn'&&j!==f&&j.x>=f.x-1&&j.y>=f.y-1&&j.x+j.w<=f.x+f.w+1&&j.y+j.h<=f.y+f.h+1).sort((a,b)=>(a.z||0)-(b.z||0)).forEach(j=>{const e=els.get(j.id);if(!e)return;const c=e.cloneNode(true);c.classList.remove('sel');c.style.left=j.x-f.x+'px';c.style.top=j.y-f.y+'px';c.style.pointerEvents='none';s.appendChild(c)});
  P.replaceChildren(s);P.insertAdjacentHTML('beforeend',`<span class="pc">${pi+1} / ${pf.length} · arrow keys to move · Esc to exit</span>`)};
-const go=()=>{pf=Object.values(S.it).filter(j=>j.p===cur&&!j.del&&!j.hd&&j.ty==='frame').sort((a,b)=>a.x-b.x||a.y-b.y);if(!pf.length){alert('Add a frame first. Each frame is one slide.');return}pi=Math.max(0,pf.findIndex(j=>j.id===sel));sh()};
+const go=()=>{pf=Object.values(S.it).filter(j=>j.p===cur&&!j.del&&!j.hd&&j.ty==='frame').sort((a,b)=>a.x-b.x||a.y-b.y);if(!pf.length){MosaicDialog.alert('Add a frame first. Each frame is one slide.');return}pi=Math.max(0,pf.findIndex(j=>j.id===sel));sh()};
 const b=document.createElement('button');b.dataset.a='present';b.innerHTML='<i>▶</i> Present';$('#tools').appendChild(b);isF()&&tools('f');
 $('#tools').addEventListener('click',e=>{if(e.target.closest('[data-a=present]')){e.stopPropagation();go()}},true);
 P.onclick=e=>{pi=Math.max(0,Math.min(pf.length-1,pi+(e.clientX<innerWidth/2?-1:1)));sh()};

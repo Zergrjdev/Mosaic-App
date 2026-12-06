@@ -14,6 +14,7 @@ Window {
     color: "#eceef3"
 
     property int saveId: 0
+    property int pickId: 0
 
     // ---- window state: full screen (F11 in the page), remembered size and position ----
     readonly property bool desktop: ["windows", "linux", "osx", "macos"].indexOf(Qt.platform.os) >= 0
@@ -71,10 +72,26 @@ Window {
         onRejected: assets.cancelSave(root.saveId)
     }
 
+    // Files the web page asks for (<input type="file"> shows no dialog in this web view, so the page asks here).
+    FileDialog {
+        id: openDialog
+        title: "Choose file"
+        fileMode: FileDialog.OpenFile
+        onAccepted: assets.completePick(root.pickId, selectedFiles)
+        onRejected: assets.cancelPick(root.pickId)
+    }
+
     Connections {
         target: assets
         function onWindowCommand(command, value) {
             if (command === "fullscreen") root.setFullScreen(value)
+        }
+        function onPickRequested(id, filters, multiple) {
+            root.pickId = id
+            openDialog.nameFilters = filters
+            openDialog.fileMode = multiple ? FileDialog.OpenFiles : FileDialog.OpenFile
+            openDialog.currentFolder = assets.downloadFolder
+            openDialog.open()
         }
         function onSaveRequested(id, name) {
             root.saveId = id

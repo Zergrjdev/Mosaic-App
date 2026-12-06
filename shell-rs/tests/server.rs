@@ -119,6 +119,24 @@ fn open_needs_our_origin_and_only_opens_web_links() {
 }
 
 #[test]
+fn pick_needs_our_origin_and_returns_the_chosen_files() {
+    let (port, dir, _s) = start("pick");
+    let img = dir.join("pic.png"); fs::write(&img, b"foo").unwrap();
+    let doc = dir.join("notes.json"); fs::write(&doc, b"{}").unwrap();
+    std::env::set_var("MOSAIC_PICK_FILES", format!("{}|{}", img.display(), doc.display()));
+    assert_eq!(post(port, "/__pick", "", b"").status, 403, "no header/origin");
+    assert_eq!(post(port, "/__pick", "X-Mosaic: 1\r\nOrigin: http://evil.example\r\n", b"").status, 403, "foreign origin");
+    let r = post(port, "/__pick?accept=image%2F*&multiple=1", &ours(port), b"");
+    assert_eq!(r.status, 200);
+    let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
+    assert_eq!(v[0]["name"], "pic.png");
+    assert_eq!(v[0]["type"], "image/png");
+    assert_eq!(v[0]["data"], "Zm9v");
+    assert_eq!(v[1]["name"], "notes.json");
+    assert_eq!(v[1]["type"], "application/json");
+}
+
+#[test]
 fn window_endpoint_state_and_commands() {
     let (port, _d, sh) = start("win");
     assert_eq!(get(port, "/__window").status, 403, "needs X-Mosaic");

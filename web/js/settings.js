@@ -44,7 +44,7 @@ const PANELS={
 /* ---------------- Account ---------------- */
 account(el){const c=C(),U=c.U;
  if(U.guest){el.innerHTML='<h3>Account</h3><div class="cd"><b>You are using Mosaic without an account</b><p class="msg">Your projects live on this device only. Nothing is sent to Mosaic or to Supabase. Sign in or create an account to share projects and use several devices.</p><form id="xgf" class="row"><label class="grow">Display name<input id="xgn" maxlength="30" value="'+esc(c.nm(U))+'" required></label><button class="pri">Save</button></form><div class="row"><button class="pri" id="xgs">Sign in or create an account</button></div></div>';
-  el.querySelector('#xgf').onsubmit=e=>{e.preventDefault();const n=el.querySelector('#xgn').value.trim().slice(0,30);if(n)try{localStorage.mosaicName=n;U.user_metadata.name=n}catch(x){}};
+  el.querySelector('#xgf').onsubmit=e=>{e.preventDefault();const n=el.querySelector('#xgn').value.trim().slice(0,30);if(!n)return;try{localStorage.mosaicName=n;U.user_metadata.name=n;Mosaic.toast('Name saved')}catch(x){}};
   el.querySelector('#xgs').onclick=()=>{try{localStorage.removeItem('mosaic-guest')}catch(x){}location.assign(location.pathname+'?auth=signup')};return}
  el.innerHTML='<h3>Account</h3><div class="cd"><form id="xpf" class="row"><label class="grow">Display name<input id="xnm" maxlength="30" value="'+esc(c.nm(U))+'" required></label><button class="pri">Save</button></form><p class="msg">Signed in as <b>'+esc(U.email)+'</b></p></div>'
  +'<div class="cd"><h4>Email</h4><form id="xef"><label>New email<input id="xen" type="email" placeholder="you@example.com" autocomplete="email" required></label><button>Change email</button></form>'
@@ -81,19 +81,19 @@ storage(el){const c=C(),list=c.connList(),def=(c.conn()||{}).u;
  el.onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id,x=list.find(q=>q.id===id);if(!x)return;
   if(b.dataset.a==='def')await commit(list,id,'Default changed.');
   else if(b.dataset.a==='test'){say('Testing…');say((await c.testConn(x.u,x.k))||'Connection works.')}
-  else if(b.dataset.a==='ren'){const n=prompt('Name for this connection',x.label||c.host(x.u));if(n&&n.trim()){x.label=n.trim().slice(0,30);await commit(list,def&&list.find(q=>q.u===def)?list.find(q=>q.u===def).id:list[0].id,'Renamed.')}}
+  else if(b.dataset.a==='ren'){const n=await MosaicDialog.prompt('Name for this connection',x.label||c.host(x.u));if(n&&n.trim()){x.label=n.trim().slice(0,30);await commit(list,def&&list.find(q=>q.u===def)?list.find(q=>q.u===def).id:list[0].id,'Renamed.')}}
   else if(b.dataset.a==='clr'){c.closeM();c.act('clear',id)}
-  else if(b.dataset.a==='del'){if(!confirm('Remove “'+(x.label||c.host(x.u))+'”? Projects already stored there keep working; it just disappears from this list.'))return;
+  else if(b.dataset.a==='del'){if(!await MosaicDialog.confirm('Remove “'+(x.label||c.host(x.u))+'”? Projects already stored there keep working; it just disappears from this list.'))return;
    const rest=list.filter(q=>q.id!==id),dd=list.find(q=>q.u===def);await commit(rest,dd&&dd.id!==id?dd.id:(rest[0]&&rest[0].id),'Removed.')}};
  el.onchange=async e=>{const t=e.target;if(t.dataset.a!=='pool')return;const x=list.find(q=>q.id===t.closest('[data-id]').dataset.id);if(!x)return;
-  if(t.checked&&!confirm('The Mosaic owner will be able to see this connection’s URL and key and store other people’s project data and files in it. Continue?')){t.checked=false;return}
+  if(t.checked&&!await MosaicDialog.confirm('The Mosaic owner will be able to see this connection’s URL and key and store other people’s project data and files in it. Continue?')){t.checked=false;return}
   x.pool=t.checked;const dd=list.find(q=>q.u===def);await commit(list,dd?dd.id:list[0].id,t.checked?'Shared as extra storage.':'No longer shared.')};
  el.onsubmit=async e=>{e.preventDefault();if(e.target.id!=='s-add')return;
   const u=el.querySelector('#sa-u').value.trim().replace(/\/+$/,''),k=el.querySelector('#sa-k').value.trim(),lb=el.querySelector('#sa-l').value.trim().slice(0,30),pool=el.querySelector('#sa-p').checked;
   if(list.some(x=>x.u===u)){say('That Supabase is already in the list.');return}
   say('Testing…');const m=await c.testConn(u,k);if(m){say(m);return}
   say('Checking protection…');const sc=await c.testSecure(u,k);if(sc==='cors'){say('Your Supabase blocked the extra security headers. Run the fallback SQL below, then try again.');return}
-  if(pool&&!confirm('The Mosaic owner will be able to see this connection’s URL and key and store other people’s project data and files in it. Continue?'))return;
+  if(pool&&!await MosaicDialog.confirm('The Mosaic owner will be able to see this connection’s URL and key and store other people’s project data and files in it. Continue?'))return;
   const x={id:'c'+Date.now().toString(36),label:lb||c.host(u),u,k,sec:sc==='secure',pool};const l=[...list,x],dd=list.find(q=>q.u===def);
   await commit(l,dd?dd.id:x.id,sc==='secure'?'Added. Database-level protection is on.':'Added, but this Supabase still uses open access. Run the setup SQL to switch protection on.')};
  const dv=el.querySelector('#s-dev');if(dv)dv.onclick=()=>c.devtools();
@@ -116,9 +116,9 @@ performance(el){
   +'<div class="cd"><b>Sync and motion</b><span class="msg">With live updates connected Mosaic only checks the server about once a minute, and not at all while the tab is hidden.</span>'+chk('reduceMotion',false,'Reduce motion (turn off animations)')+'</div>';
   bindPrefs(el)};
  draw();
- el.onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||!window.MosaicPack)return;
+ el.onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b||!window.MosaicPack)return;
   if(b.dataset.a==='pk'){const r=MosaicPack.compressAll();draw();el.querySelector('#pf-m').textContent=r.count?'Compressed '+r.count+' item(s) and saved '+MosaicPack.fmt(r.saved)+'.':'Everything is already compressed.'}
-  else if(b.dataset.a==='rp'){if(!confirm('Delete every restore point on this device? Your projects are not touched.'))return;const n=MosaicPack.clearRestorePoints();draw();el.querySelector('#pf-m').textContent='Deleted restore points for '+n+' project(s).'}}},
+  else if(b.dataset.a==='rp'){if(!await MosaicDialog.confirm('Delete every restore point on this device? Your projects are not touched.'))return;const n=MosaicPack.clearRestorePoints();draw();el.querySelector('#pf-m').textContent='Deleted restore points for '+n+' project(s).'}}},
 
 /* ---------------- Window & keys ---------------- */
 window(el){const app=!!window.MOSAIC_APP,W=M.window||{};

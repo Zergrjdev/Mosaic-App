@@ -205,7 +205,7 @@ function makeApi(r){
    addItem(o){need('project.write');if(RO)throw new Error('This project is read-only');const i={id:uid(),p:cur,z:1,x:0,y:0,w:120,h:80,c:'',t:'',ty:'rect',...clone(o)};put('it',i);sync();return i.id}}),
 
   env:Object.freeze({get isTouch(){return matchMedia('(pointer:coarse)').matches},get isPhone(){return matchMedia('(max-width:760px)').matches},get theme(){return document.documentElement.dataset.t==='light'?'light':'dark'},get readOnly(){return !!RO},get isApp(){return !!(window.MosaicNative||window.qt||/MosaicApp/i.test(navigator.userAgent))}}),
-  download(name,data,mime){need('export.targets');const b=data instanceof Blob?data:new Blob([data],{type:mime||'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=String(name||'download').replace(/[\\/:*?"<>|]/g,'_').slice(0,120);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},
+  download(name,data,mime){need('export.targets');return window.MosaicSaveFile(name,data,mime).then(()=>true,()=>false)},
   clipboard:Object.freeze({async writeText(t){try{await navigator.clipboard.writeText(String(t));return true}catch(e){return false}}}),
   fetch:(url,init)=>{need('network');let u;try{u=new URL(url)}catch(e){throw new Error('Bad address')}
    if(!ok(u))throw new Error('Plugin “'+id+'” is not allowed to contact '+u.origin);return fetch(url,init)},
@@ -215,7 +215,7 @@ function makeApi(r){
    /* asks the user once; https servers only; remembered until revoked */
    async request(url){need('network');let u;try{u=new URL(url)}catch(e){return false}
     if(ok(u))return true;if(!r.m.userHosts||u.protocol!=='https:')return false;
-    if(!confirm('Allow “'+r.m.name+'” to send requests to '+u.origin+'?\n\nThis is a server you chose. Anything the plugin sends there leaves this device. You can take this back later in Settings.'))return false;
+    if(!await MosaicDialog.confirm('Allow “'+r.m.name+'” to send requests to '+u.origin+'?\n\nThis is a server you chose. Anything the plugin sends there leaves this device. You can take this back later in Settings.'))return false;
     const a=APH(id);if(!a.includes(u.origin))a.push(u.origin);try{localStorage[HK(id)]=JSON.stringify(a.slice(-20))}catch(e){return false}M.emit('plugins:changed');return true},
    revoke(origin){try{localStorage[HK(id)]=JSON.stringify(APH(id).filter(x=>x!==origin));M.emit('plugins:changed')}catch(e){}}}),
   commands:Object.freeze({add(c){need('ui.commands');return own(M.commands.add({...c,id:id+':'+c.id,group:c.group||r.m.name}))}}),

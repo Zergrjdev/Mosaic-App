@@ -4,8 +4,8 @@
      /link example.com → link to a website; add text after the address to label it:  /link example.com Our site
    The block becomes a clickable link. The "Link" item in the "/" menu starts the same command.
    Links inside docs open on click: page links go to that page, web links open in the browser
-   (the system browser inside the desktop/mobile app, see MosaicOpenExternal in app.js). Alt+click places the cursor
-   inside a link instead, so its text can be edited; select the text and use the toolbar's link button to change or remove it.
+   (the system browser inside the desktop/mobile app, see MosaicOpenExternal in app.js). Double-click, a drag, or Alt+click
+   puts the cursor in a link instead, so its text can be edited; typed web addresses become links when you press Space; select the text and use the toolbar's link button to change or remove it.
    Page links are stored as <a href="#page=ID" data-pg="ID"> (kept by cleanH in 04.js), web links as ordinary https links.
    Uses the editor's globals: S, cur, pages(), open(), RO, B(). Loaded after docfmt.js. */
 (() => {
@@ -72,11 +72,13 @@
   }
   const pageIdOf = a => a.getAttribute('data-pg') || ((/^#page=([\w-]+)$/.exec(a.getAttribute('href') || '')) || [])[1] || '';
 
+  let down = null; /* where the mouse went down: a click that moved is a drag-select, not a click on the link */
+  host.addEventListener('mousedown', ev => { down = { x: ev.clientX, y: ev.clientY } }, true);
   host.addEventListener('click', ev => {
     const a = ev.target.closest && ev.target.closest('a[href]');
     if (!a || !host.contains(a) || ev.button > 0 || ev.altKey || ev.defaultPrevented) return;
-    const s = getSelection();
-    if (s && !s.isCollapsed && a.closest('.e')) return; /* the person is selecting text */
+    if (ev.detail > 1) return; /* double / triple click selects the word or line */
+    if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4) return;
     const id = pageIdOf(a);
     ev.preventDefault();
     if (id) goPage(id);
@@ -89,6 +91,31 @@
     let name = '';
     try { name = id && S.pg[id] && !S.pg[id].del ? S.pg[id].n || 'Untitled' : '' } catch (e) { }
     a.title = id ? (name ? 'Open page “' + name + '”' : 'This page no longer exists') : a.href + (a.closest('.e') && !readOnly() ? ' (Alt+click to edit the text)' : '');
+  });
+
+  /* ---------- typed web addresses become links ----------
+     Type or paste https://example.com or www.example.com and press Space: the address turns into a link. */
+  const AUTO = /^(https?:\/\/[^\s<>"']+|www\.[^\s<>"'.]+\.[a-z]{2,}[^\s<>"']*)$/i;
+  host.addEventListener('input', ev => {
+    if (readOnly() || ev.inputType !== 'insertText' || ev.data !== ' ') return;
+    const e = ev.target.closest && ev.target.closest('.e'), row = e && e.parentElement;
+    if (!e || !row || !TYPES.has(row.dataset.t)) return;
+    const s = getSelection();
+    if (!s || !s.isCollapsed || !s.anchorNode || s.anchorNode.nodeType !== 3 || !e.contains(s.anchorNode)) return;
+    const n = s.anchorNode, off = s.anchorOffset;
+    if (n.parentElement.closest('a')) return;
+    const before = n.data.slice(0, off - 1), m = /(\S+)$/.exec(before.replace(/\u00a0/g, ' '));
+    if (!m) return;
+    const word = m[1].replace(/[.,;:!?)\]]+$/, ''), url = AUTO.test(word) && parseUrl(word);
+    if (!url) return;
+    const start = before.length - m[1].length, r = doc.createRange();
+    r.setStart(n, start); r.setEnd(n, start + word.length);
+    const a = doc.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    try { r.surroundContents(a) } catch (x) { return }
+    const after = a.nextSibling; /* the text that follows, starting with the space just typed */
+    if (after && after.nodeType === 3) { const c = doc.createRange(); c.setStart(after, Math.min(after.length, m[1].length - word.length + 1)); c.collapse(true); s.removeAllRanges(); s.addRange(c) }
+    e.dispatchEvent(new Event('input', { bubbles: true })); /* the doc's own handler saves it */
   });
 
   /* ---------- the picker ---------- */

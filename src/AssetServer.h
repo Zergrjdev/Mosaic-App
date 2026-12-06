@@ -1,6 +1,7 @@
 #pragma once
 #include <QHash>
 #include <QPointer>
+#include <QVariantList>
 #include <QRect>
 #include <QTcpServer>
 #include <QUrl>
@@ -12,6 +13,8 @@ class QTcpSocket;
 //    and Supabase auth working, which file:// does not), and
 //  * accepts "save this file" requests from the page (POST /__save) and hands them to the native
 //    Save dialog, because embedded web views do not handle <a download> consistently, and
+//  * lets the page choose files (POST /__pick) with a native Open dialog, because the embedded web view
+//    never shows one for <input type="file">,
 //  * opens web links in the system browser (POST /__open?url=…), for Terms, Privacy, Docs and links inside docs.
 class AssetServer : public QTcpServer
 {
@@ -40,9 +43,12 @@ public:
 
     Q_INVOKABLE void completeSave(int id, const QUrl &target);
     Q_INVOKABLE void cancelSave(int id);
+    Q_INVOKABLE void completePick(int id, const QVariantList &files);
+    Q_INVOKABLE void cancelPick(int id);
 
 signals:
     void saveRequested(int id, const QString &suggestedName);
+    void pickRequested(int id, const QStringList &nameFilters, bool multiple);
     void windowCommand(const QString &command, bool value); // from the page: "fullscreen"
 
 protected:
@@ -58,6 +64,8 @@ private:
     void handlePlugins(QTcpSocket *socket, const QString &path, bool head);
     void handleSave(QTcpSocket *socket, const QByteArray &target, const Headers &headers, const QByteArray &body);
     void handleOpen(QTcpSocket *socket, const QByteArray &target, const Headers &headers);
+    void handlePick(QTcpSocket *socket, const QByteArray &target, const Headers &headers);
+    void sendPicked(QTcpSocket *socket, const QVariantList &files);
     void handleWindow(QTcpSocket *socket, const QByteArray &method, const QByteArray &target, const Headers &headers);
     bool fromOurPage(const Headers &headers) const;
     void respond(QTcpSocket *socket, int status, const QByteArray &reason,

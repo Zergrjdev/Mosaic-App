@@ -77,7 +77,7 @@ async function install(sum,el,back){
   try{await SB().rpc('plugin_install',{p_id:row.id})}catch(e){}
   toast('“'+row.name+'” '+(cur?'updated':'installed')+'. Turn it on under Plugins.');back()}}
 async function uninstall(id){
- if(!confirm('Uninstall this plugin and delete the settings and keys it saved on this device?'))return false;
+ if(!await MosaicDialog.confirm('Uninstall this plugin and delete the settings and keys it saved on this device?'))return false;
  const all=readAll();delete all[id];writeAll(all);broken.delete(id);M.plugins.unregister(id);
  try{M.prefs.set('plugins.enabled.'+id,undefined,{noSync:true})}catch(e){}
  try{const del=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.startsWith('mosaic:plugin:'+id+':')||k==='mosaic:plugin-hosts:'+id))del.push(k)}del.forEach(k=>localStorage.removeItem(k))}catch(e){}
@@ -202,7 +202,7 @@ async function mineView(el,nav,T){
   return'<div class="cd" data-id="'+E(r.id)+'"><div class="row"><b>'+E(r.name)+'</b><small class="msg">'+E(r.pid)+' · v'+E(r.version)+' · '+E(date(r.created_at))+'</small><span class="bdg '+b[0]+'">'+b[1]+'</span><span class="grow"></span>'+(r.status==='pending'||r.status==='rejected'?'<button class="xdg" data-a="del">Delete</button>':'')+'</div>'
    +(r.review_note?'<span class="msg">Reviewer note: '+E(r.review_note)+'</span>':'')+(r.status==='approved'?'<span class="msg">'+(r.installs||0)+' installs</span>':'')+'</div>'}).join('')||'<p class="msg">You have not submitted anything yet.</p>'};
  draw();
- el.onclick=async e=>{if(nav(e))return;const b=e.target.closest('button[data-a=del]');if(!b)return;const id=b.closest('[data-id]').dataset.id;if(!confirm('Delete this submission?'))return;
+ el.onclick=async e=>{if(nav(e))return;const b=e.target.closest('button[data-a=del]');if(!b)return;const id=b.closest('[data-id]').dataset.id;if(!await MosaicDialog.confirm('Delete this submission?'))return;
   const{error:er}=await SB().from('mosaic_plugins').delete().eq('id',id);if(er){toast(er.message);return}const i=data.findIndex(x=>x.id===id);if(i>=0)data.splice(i,1);draw()}}
 
 async function reviewView(el,nav,T){

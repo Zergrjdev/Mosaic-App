@@ -2,6 +2,11 @@
 
 #include <QCoreApplication>
 #include <QDesktopServices>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMimeDatabase>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QSettings>
@@ -121,6 +126,10 @@ void AssetServer::handle(QTcpSocket *socket, const QByteArray &method, const QBy
 
     if (method == "POST" && rawPath == "/__save") {
         handleSave(socket, target, headers, body);
+        return;
+    }
+    if (method == "POST" && rawPath == "/__pick") { // choose files with the native Open dialog
+        handlePick(socket, target, headers);
         return;
     }
     if (method == "POST" && rawPath == "/__open") { // open a web link in the system browser
@@ -301,6 +310,112 @@ void AssetServer::handleSave(QTcpSocket *socket, const QByteArray &target, const
     pending_.insert(id, {socket, body});
     emit saveRequested(id, name);
 }
+
+// File extensions for an <input accept="…"> value: ".png", "image/*", "application/json" and so on.
+static QStringList acceptExtensions(const QString &accept)
+{
+    static const QHash<QString, QStringList> kinds = {
+        { "image/*", { "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "ico", "tif", "tiff", "heic" } },
+        { "video/*", { "mp4", "webm", "mov", "mkv", "avi", "m4v" } },
+        { "audio/*", { "mp3", "wav", "ogg", "m4a", "flac", "aac" } },
+        { "text/*", { "txt", "md", "csv", "html", "css", "js", "json", "xml" } },
+        { "image/png", { "png" } }, { "image/jpeg", { "jpg", "jpeg" } }, { "image/gif", { "gif" } },
+        { "image/webp", { "webp" } }, { "image/svg+xml", { "svg" } },
+        { "application/json", { "json" } }, { "application/pdf", { "pdf" } }, { "application/zip", { "zip" } },
+        { "text/plain", { "txt" } }, { "text/csv", { "csv" } }, { "text/markdown", { "md" } }, { "text/html", { "html", "htm" } },
+    };
+    QStringList out;
+    const QStringList parts = accept.split(QLatin1Char(','), Qt::SkipEmptyParts);
+    for (QString t : parts) {
+        t = t.trimmed().toLower();
+        QStringList add;
+        if (t.startsWith(QLatin1Char('.'))) {
+            const QString e = t.mid(1);
+            bool ok = !e.isEmpty() && e.size() <= 10;
+            for (const QChar c : e) ok = ok && (c.isLetterOrNumber());
+            if (ok) add << e;
+        } else {
+            add = kinds.value(t);
+        }
+        for (const QString &e : std::as_const(add)) if (!out.contains(e)) out << e;
+    }
+    return out;
+}
+
+// Lets the page choose files. The web view itself shows no file dialog for <input type="file">.
+void AssetServer::handlePick(QTcpSocket *socket, const QByteArray &target, const Headers &headers)
+{
+    if (!fromOurPage(headers)) {
+        respond(socket, 403, "Forbidden", "text/plain", "Forbidden");
+        return;
+    }
+    const int q = target.indexOf('?');
+    const QUrlQuery qs(QString::fromLatin1(q < 0 ? QByteArray() : target.mid(q + 1)));
+    const bool multiple = qs.queryItemValue(QStringLiteral("multiple")) == QLatin1String("1");
+    const QStringList exts = acceptExtensions(qs.queryItemValue(QStringLiteral("accept"), QUrl::FullyDecoded));
+
+    // Automation / testing: answer with these files (separated by |) instead of asking.
+    const QString forced = qEnvironmentVariable("MOSAIC_PICK_FILES");
+    if (!forced.isEmpty()) {
+        QVariantList files;
+        const QStringList paths = forced.split(QLatin1Char('|'), Qt::SkipEmptyParts);
+        for (const QString &p : paths) files << QUrl::fromLocalFile(p);
+        sendPicked(socket, files);
+        return;
+    }
+
+    QStringList filters;
+    if (!exts.isEmpty()) {
+        QStringList globs;
+        for (const QString &e : exts) globs << QStringLiteral("*.") + e;
+        filters << QStringLiteral("Supported files (%1)").arg(globs.join(QLatin1Char(' ')));
+    }
+    filters << QStringLiteral("All files (*)");
+    const int id = nextId_++;
+    pending_.insert(id, { socket, {} });
+    emit pickRequested(id, filters, multiple);
+}
+
+void AssetServer::sendPicked(QTcpSocket *socket, const QVariantList &files)
+{
+    constexpr qint64 kMaxTotal = 200LL * 1024 * 1024;
+    if (files.isEmpty()) {
+        respond(socket, 409, "Conflict", "text/plain", "cancelled");
+        return;
+    }
+    QJsonArray out;
+    qint64 total = 0;
+    QMimeDatabase mimes;
+    for (const QVariant &v : files) {
+        const QUrl u = v.toUrl();
+        const QString path = u.isLocalFile() ? u.toLocalFile() : u.toString(); // content:// on Android
+        QFile f(path);
+        if (!f.open(QIODevice::ReadOnly)) {
+            respond(socket, 500, "Error", "text/plain", "failed");
+            return;
+        }
+        total += f.size();
+        if (total > kMaxTotal) {
+            respond(socket, 413, "Payload Too Large", "text/plain", "Too large");
+            return;
+        }
+        const QByteArray data = f.readAll();
+        QString name = QFileInfo(path).fileName();
+        if (name.isEmpty()) name = u.fileName();
+        out.append(QJsonObject{ { "name", name },
+                                { "type", mimes.mimeTypeForFile(name, QMimeDatabase::MatchExtension).name() },
+                                { "data", QString::fromLatin1(data.toBase64()) } });
+    }
+    respond(socket, 200, "OK", "application/json", QJsonDocument(out).toJson(QJsonDocument::Compact));
+}
+
+void AssetServer::completePick(int id, const QVariantList &files)
+{
+    const Pending p = pending_.take(id);
+    if (p.socket) sendPicked(p.socket, files);
+}
+
+void AssetServer::cancelPick(int id) { cancelSave(id); }
 
 // Hands a link to the system browser (or mail app). Only http(s) and mailto links are accepted.
 void AssetServer::handleOpen(QTcpSocket *socket, const QByteArray &target, const Headers &headers)

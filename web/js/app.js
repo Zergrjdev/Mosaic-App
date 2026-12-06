@@ -41,3 +41,35 @@
   if(!raw||raw[0]==='#'||/^(blob|data|javascript):/i.test(raw))return;
   const t=window.MosaicExternalUrl(a.href);if(!t)return;
   ev.preventDefault();window.MosaicOpenExternal(t)},true)})();
+
+/* MosaicSaveFile(name, data[, mime]) → Promise. Inside the app a download link does nothing (the web view has no download
+   handler), so the file goes to the app's native "Save as" dialog; on the website it is a normal download. Rejects when cancelled. */
+window.MosaicSaveFile=async(name,data,mime)=>{
+ const b=data instanceof Blob?data:new Blob([data],{type:mime||'application/octet-stream'});
+ name=String(name||'download').replace(/[\\/:*?"<>|]/g,'_').slice(0,120);
+ if(window.MosaicAppReady)await window.MosaicAppReady;
+ if(window.MOSAIC_APP){const r=await fetch('__save?name='+encodeURIComponent(name),{method:'POST',headers:{'X-Mosaic':'1'},body:b});if(!r.ok)throw new Error('cancelled');return 'saved'}
+ const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return 'downloaded'};
+
+/* ---- File choosing (app only) ----
+   The app's web view shows no file dialog for <input type="file">, so every "Choose file" / "Upload" / "Add image" button did nothing.
+   In the app a click on a file input is answered by the app's native Open dialog (POST /__pick) and the chosen files are put into the
+   input as if the browser had done it, so all existing code keeps working. On the website nothing changes. */
+(()=>{const H={'X-Mosaic':'1'};
+ const bytes=b64=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+ window.MosaicPickFiles=async(accept,multiple)=>{
+  if(window.MosaicAppReady)await window.MosaicAppReady;
+  const r=await fetch('__pick?accept='+encodeURIComponent(accept||'')+'&multiple='+(multiple?1:0),{method:'POST',headers:H});
+  if(r.status===409)return [];
+  if(!r.ok)throw new Error('Could not read the chosen file ('+r.status+')');
+  return (await r.json()).map(f=>new File([bytes(f.data)],f.name,{type:f.type||'application/octet-stream'}))};
+ document.addEventListener('click',ev=>{
+  if(!window.MOSAIC_APP||ev.defaultPrevented)return;
+  const i=ev.target&&ev.target.closest?ev.target.closest('input[type=file]'):null;
+  if(!i||i.disabled||i.webkitdirectory)return;
+  ev.preventDefault();
+  window.MosaicPickFiles(i.accept,i.multiple).then(fs=>{
+   if(!fs.length)return;
+   const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));i.files=dt.files;
+   i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))
+  }).catch(e=>{try{Mosaic.toast(e.message||'Could not choose the file')}catch(x){}})},true)})();
