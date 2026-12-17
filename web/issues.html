@@ -5,13 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <title>Report an issue · Mosaic</title>
-<meta name="description" content="Report a bug, suggest an idea or report content. Opens a pre-filled issue on GitHub.">
+<meta name="description" content="Report a bug, ask for a feature or ask a question. Your report is posted as a public issue on GitHub.">
 <meta name="theme-color" content="#121316">
-<link rel="icon" href="favicon.ico"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:site_name" content="Mosaic"><meta property="og:image" content="og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta property="og:title" content="About · Mosaic"><meta property="og:description" content="What Mosaic is, how it stores your data, that it has no telemetry and no AI of its own, and how it was made."><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:site_name" content="Mosaic"><meta property="og:image" content="og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta property="og:title" content="Report an issue · Mosaic"><meta property="og:description" content="Report a bug, ask for a feature or ask a question. Your report is posted as a public issue on GitHub."><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/fonts.css?v=71943813">
-<link rel="stylesheet" href="site.css?v=28de1b8c">
+<link rel="stylesheet" href="site.css?v=794767b2">
 <script src="js/01.js"></script><script src="js/icons.js?v=791aac75"></script><script src="js/site.js?v=c1393369"></script>
-<script src="config.js"></script>
 </head>
 <body data-page="issues">
 <a href="#main" style="position:absolute;left:-999px" onfocus="this.style.left='8px'">Skip to content</a>
@@ -22,28 +21,50 @@
 <button class="ham" id="sham" aria-label="Menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg></button>
 </div></header>
 <main id="main">
-<div class="page"><div class="wrap prose iss-wrap">
-<p class="lead">Found a bug, have an idea, or need to report something? Tell us here.</p>
+<div class="page"><div class="wrap prose">
 <h1>Report an issue</h1>
-<p>Fill this in and press <b>Open on GitHub</b>. A new issue opens on GitHub with your text already filled in; press <b>Submit new issue</b> there to post it. You need a free GitHub account to submit.</p>
-<p class="iss-warn"><b>Issues are public.</b> Anyone can read what you post. Do not include passwords, keys, private project links, or personal information.</p>
-<div class="iss" id="iss">
-<label for="iss-type">What is this about?</label>
-<select id="iss-type"><option value="bug">Something is broken (bug)</option><option value="idea">Idea or feature request</option><option value="question">Question or help</option><option value="report">Report a public project or content</option></select>
-<label for="iss-title">Short summary</label>
-<input id="iss-title" type="text" maxlength="120" placeholder="One line that says what this is">
-<label for="iss-body" id="iss-bl">What happened? What did you expect?</label>
-<textarea id="iss-body" rows="9" maxlength="4000" placeholder="Steps to reproduce, what you saw, what you expected."></textarea>
-<label class="iss-chk"><input id="iss-diag" type="checkbox" checked> Include my browser and screen size (helps us reproduce bugs)</label>
-<p class="iss-err" id="iss-err" role="alert" hidden></p>
-<div class="cta"><a class="btn pri lg" id="iss-go" href="#" target="_blank" rel="noopener">Open on GitHub</a><a class="btn lg" id="iss-all" href="#" target="_blank" rel="noopener">See existing issues</a></div>
+<p class="lead">Found a bug, want a feature, or stuck on something? Fill this in and it opens on GitHub with your report already written, ready to post.</p>
+
+<form id="isf" class="isf" novalidate>
+<div class="isr"><label for="is-type">What is this about?</label>
+<select id="is-type" name="type">
+<option value="bug">Something is broken (bug)</option>
+<option value="feature">An idea or feature request</option>
+<option value="question">A question or something confusing</option>
+<option value="content">Report a public project or plugin</option>
+</select></div>
+
+<div class="isr"><label for="is-title">Title <span class="req" aria-hidden="true">*</span></label>
+<input id="is-title" name="title" type="text" maxlength="120" autocomplete="off" required placeholder="A short summary, e.g. “Board freezes when I paste an image”"></div>
+
+<div class="isr"><label id="is-dl" for="is-desc">What happened? <span class="req" aria-hidden="true">*</span></label>
+<textarea id="is-desc" name="desc" rows="6" maxlength="4000" required placeholder="Tell us what you saw and what you expected to see."></textarea></div>
+
+<div class="isr" id="is-stepsrow"><label for="is-steps">Steps to reproduce <span class="opt">(optional)</span></label>
+<textarea id="is-steps" name="steps" rows="4" maxlength="2000" placeholder="1. Open a workspace&#10;2. …"></textarea></div>
+
+<div class="isr isck"><label><input id="is-env" type="checkbox" checked> <span>Include my device details (Mosaic version, browser, screen size)</span></label>
+<p class="hint">This helps us reproduce bugs. It is only added to the text below, which goes to GitHub if you post it.</p></div>
+
+<details class="isp"><summary>Preview what will be posted</summary><pre id="is-prev" aria-live="polite"></pre></details>
+
+<div class="cta isgo">
+<a class="btn pri lg" id="is-go" href="https://github.com/Zergrjdev/Mosaic-App/issues/new" target="_blank" rel="noopener noreferrer" aria-disabled="true">Continue on GitHub <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a>
+<button type="button" class="btn lg" id="is-copy">Copy report text</button>
 </div>
-<p style="color:var(--mu);font-size:14px;margin-top:22px">Read the <a href="legal.html#terms">Terms of Service</a> and <a href="legal.html#privacy">Privacy Policy</a>.</p>
+<p class="hint" id="is-msg" role="status"></p>
+</form>
+
+<div class="note" style="margin-top:26px"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></svg><div><b>Issues on GitHub are public.</b> Anyone can read what you post, and it shows your GitHub username. Do not include passwords, keys, private share links or personal information. You need a free GitHub account to post; GitHub will ask you to sign in, then press <b>Submit new issue</b>.</div></div>
+
+<h2>Prefer to go straight to GitHub?</h2>
+<p><a href="https://github.com/Zergrjdev/Mosaic-App/issues" target="_blank" rel="noopener noreferrer">Browse open issues</a> to see whether someone has already reported yours (add a thumbs-up or a comment instead of a duplicate), or <a href="https://github.com/Zergrjdev/Mosaic-App/issues/new" target="_blank" rel="noopener noreferrer">start a blank issue</a>. Please also read the <a href="legal.html#terms">Terms of Service</a> and <a href="legal.html#privacy">Privacy Policy</a>.</p>
 </div></div>
 </main>
 <footer class="sf"><div class="wrap"><span>© <span id="yr">2026</span> Mosaic</span>
 <nav aria-label="Footer"><a href="./">Home</a><a href="discover.html">Discover</a><a href="download.html">Download</a><a href="docs.html">Docs</a><a href="about.html">About</a><a href="legal.html#terms">Terms</a><a href="legal.html#privacy">Privacy</a><a href="issues.html">Issues</a></nav>
 <p class="ai"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></svg><span>Mosaic was built with help from AI tools. Mosaic has no AI of its own and no telemetry. Plugins from the store are optional and off until you install them. <a href="about.html#how">How it was made</a></span></p></div></footer>
 
-<script src="js/motion.js"></script><script src="js/issues.js"></script></body>
+<script src="js/issues.js?v=27f8c7d4"></script>
+<script src="js/motion.js"></script></body>
 </html>

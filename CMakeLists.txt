@@ -17,10 +17,15 @@ qt_add_executable(Mosaic
 # Embed the whole web app inside the binary (works offline, nothing to install alongside it).
 file(GLOB_RECURSE WEB_FILES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} web/*)
 qt_add_resources(Mosaic "web" PREFIX "/web" BASE web FILES ${WEB_FILES})
-qt_add_resources(Mosaic "qml" PREFIX "/qml" BASE qml FILES qml/Main.qml)
+qt_add_resources(Mosaic "qml" PREFIX "/qml" BASE qml FILES qml/Main.qml qml/MainLinux.qml)
 
 target_compile_definitions(Mosaic PRIVATE APP_VERSION="${PROJECT_VERSION}")
 target_link_libraries(Mosaic PRIVATE Qt6::Gui Qt6::Network Qt6::Quick Qt6::WebView)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(Qt6 REQUIRED COMPONENTS WebEngineQuick)
+    target_link_libraries(Mosaic PRIVATE Qt6::WebEngineQuick)
+endif()
 
 set_target_properties(Mosaic PROPERTIES
     WIN32_EXECUTABLE TRUE
@@ -58,9 +63,7 @@ if(IOS)
     qt_import_qml_plugins(Mosaic)
 endif()
 
-# On Android, Qt builds the app as a shared library (a CMake "module" target), which needs a LIBRARY destination.
 install(TARGETS Mosaic
     BUNDLE DESTINATION .
     RUNTIME DESTINATION bin
-    LIBRARY DESTINATION lib
 )

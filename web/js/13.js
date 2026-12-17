@@ -38,7 +38,7 @@ Q('#xgu').onclick=()=>{U=guestUser();try{localStorage[GK]='1'}catch(e){}done&&do
 const reg=async()=>{if(Z.dv){title=Z.n||'Project';pn.value=title;pn.disabled=true;document.title=title+' · dev view';return}
  if(Z.local){const lp=lpList(),q=lp.find(x=>x.r===Z.rid);if(q){q.d=Date.now();lpSave(lp);title=q.t}else title='Local project';pn.value=title;document.title=title+' · Mosaic';return}
  const l=list();let p=l.find(x=>x.r===Z.rid);
- if(!p){if(Z.c&&!await MosaicDialog.confirm('Open “'+(Z.n||'this project')+'”'+(Z.o?' shared by '+Z.o:'')+'?\n\nIt is stored on '+host(Z.c.u)+', a Supabase project run by someone else. Only continue if you trust the person who sent you this link.')){location.assign(location.pathname+location.search);return}p={r:Z.rid,k:Z.k,t:Z.n||'Shared project',s:Z.role,w:Z.o,g:Z.legacy,c:Z.c||null,a:Date.now()};l.unshift(p)}
+ if(!p){if(Z.c&&!confirm('Open “'+(Z.n||'this project')+'”'+(Z.o?' shared by '+Z.o:'')+'?\n\nIt is stored on '+host(Z.c.u)+', a Supabase project run by someone else. Only continue if you trust the person who sent you this link.')){location.assign(location.pathname+location.search);return}p={r:Z.rid,k:Z.k,t:Z.n||'Shared project',s:Z.role,w:Z.o,g:Z.legacy,c:Z.c||null,a:Date.now()};l.unshift(p)}
  else{if(Z.c&&!p.c)p.c=Z.c;if(Z.k&&!p.k){p.k=Z.k;if(p.s==='r')p.s='e'}if(Z.role==='r'&&p.s!=='r'){location.hash=hs(p);return}}
  p.d=Date.now();title=p.t;pn.value=title;document.title=title+' · Mosaic';try{await save(l)}catch(e){}};
 pn.addEventListener('change',async()=>{if(Z.local){const t=pn.value.trim().slice(0,60)||title;pn.value=t;title=t;document.title=t+' · Mosaic';const lp=lpList(),q=lp.find(x=>x.r===Z.rid);if(q){q.t=t;lpSave(lp)}return}const t=pn.value.trim().slice(0,60)||title;pn.value=t;const l=list(),p=l.find(x=>x.r===Z.rid);title=t;document.title=t+' · Mosaic';if(p){p.t=t;try{await save(l)}catch(e){}if(p.s==='o')try{await SB.from('mosaic_projects').update({title:t}).eq('rid',Z.rid)}catch(e){}}});
@@ -74,18 +74,20 @@ async function testSecure(u,k){const ek=Z.key(),rid=Z.sha(ek).slice(0,32),base=u
   const b=await(await fetch(base+'?room=eq.'+rid,{headers:h({'x-room':rid})})).json(),c=await(await fetch(base+'?room=eq.'+rid,{headers:h({})})).json(),d=await fetch(base,{method:'POST',headers:h({'x-room':rid,'x-edit':'0'.repeat(32),Prefer:'return=minimal'}),body:JSON.stringify({...row,id:'t2'})});
   const ok=Array.isArray(b)&&b.length===1&&Array.isArray(c)&&c.length===0&&!d.ok;await fetch(base+'?room=eq.'+rid,{method:'DELETE',headers:h(ok?{'x-room':rid,'x-edit':ek}:{})}).catch(()=>{});return ok?'secure':'open'}catch(e){return'cors'}}
 async function wipe(p,keep){const c=p.c?{u:p.c.u,k:p.c.k}:{u:BAKED.url,k:BAKED.key},h={...hd(c),...(p.c&&p.c.sec?{'x-room':p.r,'x-edit':p.k}:{})},r=await fetch(c.u+'/rest/v1/mosaic_items?room=eq.'+encodeURIComponent(p.r),{method:'DELETE',headers:h});if(!r.ok)throw new Error('Could not delete the project data ('+r.status+')');
+ /* the same project may have overflowed into the owner's other protected Supabases */
+ if(p.c&&p.c.sec)for(const x of connList())if(x.sec&&x.u!==c.u){const o=await fetch(x.u+'/rest/v1/mosaic_items?room=eq.'+encodeURIComponent(p.r),{method:'DELETE',headers:{...hd({u:x.u,k:x.k}),'x-room':p.r,'x-edit':p.k}});if(!o.ok)throw new Error('Could not delete the overflow data in '+host(x.u)+' ('+o.status+')')}
  try{const l=await(await fetch(c.u+'/storage/v1/object/list/mosaic-files',{method:'POST',headers:h,body:JSON.stringify({prefix:p.r+'/',limit:1000})})).json();if(Array.isArray(l)&&l.length)await fetch(c.u+'/storage/v1/object/mosaic-files',{method:'DELETE',headers:h,body:JSON.stringify({prefixes:l.map(o=>p.r+'/'+o.name)})})}catch(e){}
  try{await SB.from('mosaic_projects').delete().eq('rid',p.r)}catch(e){}
  if(!keep)lpClean(p.r);else try{localStorage.removeItem('mosaic:cfg:'+p.r)}catch(e){}}
 async function consent(){if(U.guest){try{if(localStorage['mosaic-guest-terms']===TV)return}catch(e){}}else if((U.user_metadata||{}).terms===TV)return;
  await new Promise(ok=>{const b=modal('Terms and Privacy Policy','<p>Please read and accept our <a href="legal.html#terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a> to continue.</p><label class="xck"><input type="checkbox" id="xtk"><span>I agree to both.</span></label><div class="xrow"><button class="pri" id="xag" disabled>Agree and continue</button><button id="xdc">Sign out</button></div>',true);
   b.querySelector('#xtk').onchange=e=>b.querySelector('#xag').disabled=!e.target.checked;
-  b.querySelector('#xag').onclick=async()=>{try{if(U.guest){localStorage['mosaic-guest-terms']=TV}else{await A.updateUser({data:{terms:TV,terms_at:new Date().toISOString()}});U=(await A.getSession()).data.session.user}closeM();ok()}catch(x){MosaicDialog.alert(x.message)}};
+  b.querySelector('#xag').onclick=async()=>{try{if(U.guest){localStorage['mosaic-guest-terms']=TV}else{await A.updateUser({data:{terms:TV,terms_at:new Date().toISOString()}});U=(await A.getSession()).data.session.user}closeM();ok()}catch(x){alert(x.message)}};
   b.querySelector('#xdc').onclick=async()=>{if(U.guest){try{localStorage.removeItem(GK)}catch(e){}}else await A.signOut();location.assign(location.pathname+location.search)}})}
 let PUBS=new Set();
 async function loadPub(){if(U&&U.guest)return;try{const r=await SB.from('mosaic_public').select('rid').eq('owner',U.id);if(r.error)return;PUBS=new Set((r.data||[]).map(x=>x.rid));H.querySelectorAll('[data-pb]').forEach(b=>{const on=PUBS.has(b.dataset.pb);b.textContent=on?'Public ✓':'Make public…';b.classList.toggle('on',on)})}catch(e){}}
-async function pubToggle(rid){const p=list().find(x=>x.r===rid&&x.s==='o');if(!p||!p.c){MosaicDialog.alert('Only projects stored on your own Supabase can be made public.');return}
- if(PUBS.has(rid)){if(!await MosaicDialog.confirm('Remove “'+p.t+'” from Discover? People who already have its link can still open it.'))return;SB.from('mosaic_public').delete().eq('rid',rid).then(({error})=>{if(error)MosaicDialog.alert(error.message);else{PUBS.delete(rid);loadPub()}});return}
+function pubToggle(rid){const p=list().find(x=>x.r===rid&&x.s==='o');if(!p||!p.c){alert('Only projects stored on your own Supabase can be made public.');return}
+ if(PUBS.has(rid)){if(!confirm('Remove “'+p.t+'” from Discover? People who already have its link can still open it.'))return;SB.from('mosaic_public').delete().eq('rid',rid).then(({error})=>{if(error)alert(error.message);else{PUBS.delete(rid);loadPub()}});return}
  const b=modal('Make “'+p.t+'” public','<form id="xpb"><p class="mu">It will appear on the Discover page. Anyone can open it <b>read-only</b>; only people with your edit link can change it. You can remove it at any time.</p><label>Title<input id="xpt" maxlength="60" value="'+E(p.t)+'" required></label><label>Short description (optional)<input id="xpd" maxlength="160" placeholder="What is this project?"></label><input type="hidden" id="xpr" value="'+E(rid)+'"><label class="xck"><input type="checkbox" id="xpk" required><span>I understand this project will be visible to everyone.</span></label><p id="xpe" role="alert"></p><div class="xrow"><button class="pri">Publish to Discover</button><button type="button" id="xpx">Cancel</button></div></form>');b.querySelector('#xpx').onclick=closeM}
 async function pubSave(){const rid=Qm('#xpr').value,p=list().find(x=>x.r===rid&&x.s==='o'),er=Qm('#xpe');if(!p||!p.c)return;er.textContent='Publishing…';
  const{error}=await SB.from('mosaic_public').upsert({rid,owner:U.id,owner_name:nm(U),title:Qm('#xpt').value.trim().slice(0,60)||p.t,description:Qm('#xpd').value.trim().slice(0,160),sb_url:p.c.u,sb_key:p.c.k,sec:!!p.c.sec},{onConflict:'rid'});
@@ -119,12 +121,12 @@ M.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)re
  else if(id==='xsi'){await A.signOut();location.assign(location.pathname+location.search)}
  else if(id==='xcp2'){try{await navigator.clipboard.writeText(SQL2)}catch(x){Qm('#xsq2').select()}b.textContent='Copied'}
  else if(id==='xsg'){await A.signOut({scope:'global'});location.assign(location.pathname+location.search)}
- else if(id==='xex'){const mine=await SB.from('mosaic_projects').select('*').eq('owner',U.id),m=U.user_metadata||{},o={exported_at:new Date().toISOString(),account:{id:U.id,email:U.email,name:nm(U),created_at:U.created_at,terms:m.terms,terms_at:m.terms_at},supabase_connection:conn(),projects:list(),directory_entries:mine.data||[]};MosaicSaveFile('mosaic-my-data.json',new Blob([JSON.stringify(o,null,2)],{type:'application/json'})).catch(()=>{})}
- else if(id==='xda'){if(await MosaicDialog.prompt('This permanently deletes your account and every project you own, including its data and files. Type DELETE to confirm.')!=='DELETE')return;
-  for(const p of list().filter(x=>x.s==='o')){try{await wipe(p)}catch(x){if(!await MosaicDialog.confirm('Could not delete “'+p.t+'”: '+x.message+'\n\nContinue anyway? Its data may stay in your Supabase.'))return}}
-  const{error}=await SB.rpc('delete_my_account');if(error){MosaicDialog.alert(error.message);return}try{await A.signOut()}catch(x){}location.assign(location.pathname+location.search)}
+ else if(id==='xex'){const mine=await SB.from('mosaic_projects').select('*').eq('owner',U.id),m=U.user_metadata||{},o={exported_at:new Date().toISOString(),account:{id:U.id,email:U.email,name:nm(U),created_at:U.created_at,terms:m.terms,terms_at:m.terms_at},supabase_connection:conn(),projects:list(),directory_entries:mine.data||[]},a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));a.download='mosaic-my-data.json';a.click()}
+ else if(id==='xda'){if(prompt('This permanently deletes your account and every project you own, including its data and files. Type DELETE to confirm.')!=='DELETE')return;
+  for(const p of list().filter(x=>x.s==='o')){try{await wipe(p)}catch(x){if(!confirm('Could not delete “'+p.t+'”: '+x.message+'\n\nContinue anyway? Its data may stay in your Supabase.'))return}}
+  const{error}=await SB.rpc('delete_my_account');if(error){alert(error.message);return}try{await A.signOut()}catch(x){}location.assign(location.pathname+location.search)}
  else if(d.vw){const p=PJ[d.vw];await SB.from('mosaic_audit').insert({actor:U.id,actor_email:U.email,action:'view_project',target:p.rid});closeM();location.hash='r='+p.rid+'&sb='+encodeURIComponent(p.sb_url)+'&key='+encodeURIComponent(p.sb_key)+'&n='+encodeURIComponent(p.title||'')+(p.sec?'&sec=1':'')+'&dv=1'}
- else if(d.rv){const{error}=await SB.rpc('revoke_dev',{target:d.rv});if(error)MosaicDialog.alert(error.message);devtools()}});
+ else if(d.rv){const{error}=await SB.rpc('revoke_dev',{target:d.rv});if(error)alert(error.message);devtools()}});
 const H=document.createElement('div');H.id='xh';H.hidden=true;document.body.appendChild(H);
 const RL={o:['ow','Owner'],e:['ed','Can edit'],r:['rd','Read only'],l:['lo','This device only']};
 const PF=(p,d)=>{try{return Mosaic.prefs.get(p,d)}catch(e){return d}};
@@ -163,7 +165,7 @@ function home(){view='home';document.title='Mosaic';H.hidden=false;const gst=!!(
  +'<h2>Open a link</h2><form id="xhl"><label class="sr" for="xhk">Project link</label><input id="xhk" placeholder="Paste a project link" required><button>Open</button></form>'
  +'<p id="xhe" class="em" role="alert">'+NOTE+'</p>'
  +(use?'<p class="mu xhint">On this device: '+MosaicPack.fmt(use.total)+' used by Mosaic'+(use.projects.length?' across '+use.projects.length+' project'+(use.projects.length>1?'s':''):'')+'. <button type="button" class="xlk2" id="xperf">Storage and compression settings</button></p>':'')
- +'<footer class="lgl"><a href="legal.html#terms" target="_blank" rel="noopener">Terms</a> · <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy</a> · <a href="legal.html#copyright" target="_blank" rel="noopener">Report content</a> · <a href="issues.html" target="_blank" rel="noopener">Issues</a></footer></main>';NOTE='';
+ +'<footer class="lgl"><a href="legal.html#terms" target="_blank" rel="noopener">Terms</a> · <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy</a> · <a href="legal.html#copyright" target="_blank" rel="noopener">Report content</a> · <a href="issues.html" target="_blank" rel="noopener">Report an issue</a></footer></main>';NOTE='';
  if(LV)filterHome(LV)}
 function filterHome(q){q=String(q||'').trim().toLowerCase();H.querySelectorAll('.xg .pc[data-q]').forEach(c=>c.hidden=!!q&&!c.dataset.q.includes(q))}
 
@@ -183,7 +185,7 @@ function discover(){view='discover';document.title='Discover · Mosaic';H.hidden
 function shellDiscover(){H.innerHTML=hdr('discover')+'<main class="xdc"><div class="xt"><div><h1>Discover</h1><p class="mu xlead">Projects shared by the Mosaic community. Open one to look around, read-only.</p></div></div>'
  +'<div class="xdtools"><input id="xdq" type="search" placeholder="Search projects, descriptions or authors" aria-label="Search public projects" value="'+E(DV.q)+'"><select id="xds" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A to Z</option><option value="by">Author</option></select><button type="button" id="xdr" title="Reload the list">Refresh</button></div>'
  +'<p class="mu xcount" id="xdn" role="status" aria-live="polite"></p><div id="xdy"></div><div class="xg" id="xdg"></div>'
- +'<p class="em">Want to be listed? Open one of your cloud projects on Home and choose “Make public…”. Something that should not be here? <a href="issues.html?type=report" target="_blank" rel="noopener">Report it</a>.</p></main>';
+ +'<p class="em">Want to be listed? Open one of your cloud projects on Home and choose “Make public…”. Something that should not be here? <a href="issues.html?type=content" target="_blank" rel="noopener">Report it</a>.</p></main>';
  H.querySelector('#xds').value=DV.sort}
 function paintDiscover(){if(view!=='discover')return;const g=H.querySelector('#xdg'),n=H.querySelector('#xdn');if(!g)return;
  if(DV.busy&&!DV.rows){g.innerHTML='<div class="xskel"></div><div class="xskel"></div><div class="xskel"></div>';n.textContent='Loading…';return}
@@ -222,7 +224,7 @@ function makeLocalModal(rid){const l=list(),p=l.find(x=>x.r===rid&&x.s==='o');if
    if(!Object.values(S2.pg).some(x=>x&&!x.del))throw new Error('The project has no pages to copy.');
    try{localStorage['mosaic:'+p.r]=MosaicPack.pack(JSON.stringify(S2))}catch(x){throw new Error('This device has no room to store it. Export a backup, or free some space in Settings → Performance.')}
    localStorage['mosaic-local:'+p.r]='1';const lp=lpList().filter(x=>x.r!==p.r);lp.unshift({r:p.r,k:p.k,t:p.t,a:p.a||Date.now(),d:Date.now()});lpSave(lp);
-   if(wp){er.textContent='Deleting the cloud copy…';try{await wipe(p,true)}catch(x){if(!await MosaicDialog.confirm('The local copy is safe, but the cloud copy could not be wiped: '+x.message+'\n\nContinue anyway?')){go.disabled=false;er.textContent=x.message;return}}}
+   if(wp){er.textContent='Deleting the cloud copy…';try{await wipe(p,true)}catch(x){if(!confirm('The local copy is safe, but the cloud copy could not be wiped: '+x.message+'\n\nContinue anyway?')){go.disabled=false;er.textContent=x.message;return}}}
    await save(list().filter(x=>x.r!==p.r));try{localStorage.removeItem('mosaic:cfg:'+p.r)}catch(x){}
    NOTE='“'+p.t+'” now lives only on this device.';closeM();home()}catch(x){er.textContent=x.message;go.disabled=false}}}
 
@@ -260,7 +262,7 @@ M.addEventListener('submit',async e=>{if(e.target.id!=='xdlf')return;e.preventDe
  const mode=(f.querySelector('input[name=dm]:checked')||{}).value||'wipe';go.disabled=true;er.textContent=lo?'Deleting…':mode==='wipe'?'Wiping from Supabase…':'Removing…';
  try{if(lo){lpSave(lpList().filter(x=>x.r!==rid));lpClean(rid)}
   else{const l=list(),p=l.find(x=>x.r===rid);if(!p||p.s!=='o')throw new Error('Only the owner can delete a project.');
-   if(mode==='wipe'){try{await wipe(p)}catch(x){if(!await MosaicDialog.confirm('Could not wipe “'+p.t+'” from Supabase: '+x.message+'\n\nRemove it from your account anyway? Its data may stay in Supabase.')){go.disabled=false;er.textContent=x.message;return}lpClean(rid)}}
+   if(mode==='wipe'){try{await wipe(p)}catch(x){if(!confirm('Could not wipe “'+p.t+'” from Supabase: '+x.message+'\n\nRemove it from your account anyway? Its data may stay in Supabase.')){go.disabled=false;er.textContent=x.message;return}lpClean(rid)}}
    await save(l.filter(x=>x!==p))}
   closeM();home()}catch(x){er.textContent=x.message;go.disabled=false}});
 
@@ -286,29 +288,30 @@ H.addEventListener('click',async e=>{const mi=H.querySelector('.xmi'),am=H.query
  if(b.id==='xcp3'){try{Mosaic.commands.palette()}catch(x){}return}
  if(b.id==='xdr'||b.id==='xdr2'){DV.rows=null;loadDiscover();return}
  if(b.id==='xperf'){if(window.MosaicSettings)MosaicSettings.open('performance');return}
- if(b.dataset.unp){if(!await MosaicDialog.confirm('Remove this project from Discover? People who already have its link can still open it.'))return;const{error}=await SB.from('mosaic_public').delete().eq('rid',b.dataset.unp);if(error){MosaicDialog.alert(error.message);return}DV.rows=(DV.rows||[]).filter(p=>p.rid!==b.dataset.unp);PUBS.delete(b.dataset.unp);paintDiscover();return}
+ if(b.dataset.unp){if(!confirm('Remove this project from Discover? People who already have its link can still open it.'))return;const{error}=await SB.from('mosaic_public').delete().eq('rid',b.dataset.unp);if(error){alert(error.message);return}DV.rows=(DV.rows||[]).filter(p=>p.rid!==b.dataset.unp);PUBS.delete(b.dataset.unp);paintDiscover();return}
  if(b.id==='xam'){mi.hidden=!mi.hidden;b.setAttribute('aria-expanded',String(!mi.hidden));if(!mi.hidden){const f=mi.querySelector('button');f&&f.focus()}return}
  if(b.id==='xso'){if(U&&U.guest){try{localStorage.removeItem(GK)}catch(x){}location.assign(location.pathname+'?auth=login')}else{await A.signOut();location.assign(location.pathname+location.search)}return}
  if(b.id==='xgin'){try{localStorage.removeItem(GK)}catch(x){}location.assign(location.pathname+'?auth=signup');return}
  if(b.id==='xst'||b.id==='xst2')return settings();if(b.id==='xdv')return devtools();
  if(b.dataset.pb)return pubToggle(b.dataset.pb);
- if(b.dataset.up){const{error}=await SB.from('mosaic_public').delete().eq('rid',b.dataset.up);if(error)MosaicDialog.alert(error.message);else b.closest('.dr').remove();return}
+ if(b.dataset.up){const{error}=await SB.from('mosaic_public').delete().eq('rid',b.dataset.up);if(error)alert(error.message);else b.closest('.dr').remove();return}
  if(b.dataset.dl)return deleteModal(b.dataset.dl);
  if(b.dataset.cl)return toCloudModal(b.dataset.cl);
  if(b.dataset.lc)return makeLocalModal(b.dataset.lc);
  const id=b.dataset.rn||b.dataset.rm;if(!id)return;const f=findP(id);if(!f.p)return;const p=f.p;
- try{if(b.dataset.rn){const t=await MosaicDialog.prompt('Rename project',p.t);if(t&&t.trim()){p.t=t.trim().slice(0,60);f.lo?lpSave(f.l):await save(f.l);if(!f.lo&&p.s==='o')try{await SB.from('mosaic_projects').update({title:p.t}).eq('rid',p.r)}catch(x){}home()}}
-  else if(await MosaicDialog.confirm('Remove “'+p.t+'” from your account?\n\nThe project itself is not deleted. You can open it again from its link.')){await save(f.l.filter(x=>x!==p));home()}}catch(x){Q('#xhe').textContent=x.message}});
+ try{if(b.dataset.rn){const t=prompt('Rename project',p.t);if(t&&t.trim()){p.t=t.trim().slice(0,60);f.lo?lpSave(f.l):await save(f.l);if(!f.lo&&p.s==='o')try{await SB.from('mosaic_projects').update({title:p.t}).eq('rid',p.r)}catch(x){}home()}}
+  else if(confirm('Remove “'+p.t+'” from your account?\n\nThe project itself is not deleted. You can open it again from its link.')){await save(f.l.filter(x=>x!==p));home()}}catch(x){Q('#xhe').textContent=x.message}});
+let SLOW=0;
 (async()=>{try{
  if(!A){X.classList.remove('wait');X.innerHTML='<p style="padding:24px">Accounts need a connection to Supabase, which could not be reached. Reload to try again.</p>';return}
  const P=new URLSearchParams((Z.auth||'#').slice(1)),eh=P.get('error_description');
- try{if(P.get('access_token'))await A.setSession({access_token:P.get('access_token'),refresh_token:P.get('refresh_token')});const s=(await A.getSession()).data.session;U=s&&s.user}catch(e){}
- if(!U&&navigator.onLine===false){try{const cs=JSON.parse(localStorage['mosaic-acct']||'null');if(cs&&cs.user)U=cs.user}catch(e){}}
+ try{if(P.get('access_token'))await A.setSession({access_token:P.get('access_token'),refresh_token:P.get('refresh_token')});let slow=0;const s=(await Promise.race([A.getSession(),new Promise(r=>setTimeout(()=>{slow=1;r({data:{session:null}})},6000))])).data.session;U=s&&s.user;if(slow)SLOW=1}catch(e){}
+ if(!U&&(navigator.onLine===false||SLOW)){try{const cs=JSON.parse(localStorage['mosaic-acct']||'null');if(cs&&cs.user)U=cs.user}catch(e){}}
  if(!U&&isGuest()&&(Z.home||Z.local))U=guestUser();
  if(U&&P.get('type')==='recovery'){tab('new');await need('Choose a new password for '+U.email+'.')}
  else if(!U&&!(Z.pub&&Z.role==='r')){{const au=new URLSearchParams(location.search).get('auth');if(au==='signup')tab('up');else if(au==='login')tab('in')}if(eh)tab('reset');const w=need(Z.home?'Sign in to open your projects, or create an account.':'Sign in or create an account to open “'+(Z.n||'this project')+'” ('+(Z.role==='r'?'read-only':'can edit')+').');if(eh)Q('#xer').textContent=eh;await w}
  X.hidden=true;if(!U){guestBar();return}me.n=nm(U);try{window.Mosaic&&Mosaic.emit('account:ready',{})}catch(e){}try{localStorage.mosaicName=me.n;nmT();beat()}catch(e){}
- if(P.get('type')==='signup')NOTE='Your email is confirmed. Welcome to Mosaic!';await consent();await devCheck();Z.home?((()=>{let v='';try{v=sessionStorage['mosaic:view']||'';sessionStorage.removeItem('mosaic:view')}catch(e){}return v==='discover'})()?discover():home()):await reg()}finally{try{window.MZboot&&MZboot.done()}catch(e){}}})();
+ if(P.get('type')==='signup')NOTE='Your email is confirmed. Welcome to Mosaic!';await consent();await Promise.race([devCheck(),new Promise(r=>setTimeout(r,5000))]);Z.home?((()=>{let v='';try{v=sessionStorage['mosaic:view']||'';sessionStorage.removeItem('mosaic:view')}catch(e){}return v==='discover'})()?discover():home()):await reg()}finally{try{window.MZboot&&MZboot.done()}catch(e){}}})();
 {const h0=home;home=function(){const r=h0.apply(this,arguments);try{loadPub()}catch(e){}return r}}
 window.MosaicCtx={get U(){return U},get A(){return A},get SB(){return SB},get DEV(){return DEV},isGuest:()=>!!(U&&U.guest),get POOL(){return POOL},M,E,OWNER,SQL,SQL2,host,rx,testConn,testSecure,secret,modal,closeM,connList,conn,saveConns,devtools,home:refreshView,discover,nm,lpList,lpSave,lpClean,list,
  act:(kind,rid)=>{if(kind==='clear')clearModal(rid);else if(kind==='delete')deleteModal(rid);else if(kind==='cloud')toCloudModal(rid);else if(kind==='local')makeLocalModal(rid)}};

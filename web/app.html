@@ -21,8 +21,8 @@ html.booting #xa.wait{display:none}
 <link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5b5bf0"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://discord.com https://discordapp.com https://fonts.googleapis.com http://127.0.0.1:* http://localhost:* https:; base-uri 'self'; form-action 'self'; object-src 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="robots" content="noindex"><script src="js/01.js?v=bafefd6b"></script>
 <link rel="stylesheet" href="fonts/fonts.css?v=71943813"><title>Mosaic · workspace</title>
 <style>
-:root{--bg:#eceef3;--pn:#fff;--tx:#191b24;--mu:#7b7f90;--bd:#dcdfe8;--ac:#b85c5c;--hv:#14183a0d;--sh:0 1px 2px #1a1d3a26,0 8px 24px #1a1d3a14;--dot:#c3c7d6;font:14px/1.5 "Avenir Next",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-[data-t=dark]{--bg:#101116;--pn:#181a21;--tx:#e9eaf2;--mu:#8a8ea0;--bd:#2a2d3a;--hv:#ffffff14;--sh:0 1px 2px #0009,0 8px 24px #0006;--dot:#252836}
+:root{--bg:#eceef3;--pn:#fff;--tx:#191b24;--mu:#7b7f90;--bd:#dcdfe8;--ac:#b85c5c;--hv:#14183a0d;--sh:0 1px 2px #1a1d3a26,0 8px 24px #1a1d3a14;--dot:#a9aec2;font:14px/1.5 "Avenir Next",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[data-t=dark]{--bg:#101116;--pn:#181a21;--tx:#e9eaf2;--mu:#8a8ea0;--bd:#2a2d3a;--hv:#ffffff14;--sh:0 1px 2px #0009,0 8px 24px #0006;--dot:#424760}
 *{box-sizing:border-box}html,body{height:100%;margin:0}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--tx);overflow:hidden}
 button,input{font:inherit;color:inherit}
@@ -111,7 +111,7 @@ header{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1p
 .kb{display:flex;gap:12px;align-items:flex-start;overflow-x:auto}.kcol{min-width:230px;background:var(--hv);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px}.kcol h4{margin:2px 4px}
 .kc{position:relative;background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:10px 26px 10px 12px;box-shadow:var(--sh);cursor:grab}.kc button{position:absolute;right:2px;top:2px}.kc small{color:var(--mu)}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:12px}
-[data-t=dark]{--bg:#26282c;--pn:#2f3136;--tx:#ececec;--mu:#9a9ea8;--bd:#44474e;--dot:#34363b;--ac:#4f8cf7}
+[data-t=dark]{--bg:#26282c;--pn:#2f3136;--tx:#ececec;--mu:#9a9ea8;--bd:#44474e;--dot:#50535a;--ac:#4f8cf7}
 #tools{position:fixed;left:240px;top:53px;bottom:0;width:68px;flex:none;flex-direction:column;gap:2px;padding:8px 4px;overflow:hidden auto;background:var(--pn);border-right:1px solid var(--bd);z-index:30}
 #tools button{display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.2;padding:7px 2px;color:var(--mu)}
 #tools button i{font-style:normal;font-size:20px;color:var(--tx)}#tools button *{pointer-events:none}
@@ -133,12 +133,12 @@ header{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1p
 body[data-k=f] #cv{background-image:none;background-color:#3b3b40}body[data-k=f] .frame{background:#fff;color:#111;border-radius:2px}
 .ro #usb,.ro #tpb,.ro #nf,.ro #nw{display:none!important}
 html{--bg:#f4f1ec;--pn:#fffdf9;--tx:#2b2a28;--mu:#8a847b;--bd:#e5dfd5;--ac:#e5533d;--dot:#d9d3c8;--sh:0 1px 2px #3a2f2014,0 8px 24px #3a2f2012;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
-[data-t=dark]{--bg:#2a2826;--pn:#34312e;--tx:#efece7;--mu:#a29c92;--bd:#4a4640;--ac:#ef6a52;--dot:#3a3733}
+[data-t=dark]{--bg:#2a2826;--pn:#34312e;--tx:#efece7;--mu:#a29c92;--bd:#4a4640;--ac:#ef6a52;--dot:#55504a}
 .fl{border-radius:16px}.it{border-radius:14px}.pri,#tabs button,.row button,#tools button,.pg{border-radius:999px}#tools button{border-radius:14px}
 #tabs{display:flex;gap:6px;padding:8px 14px 0;background:var(--pn);justify-content:center}#tabs button{padding:6px 16px;color:var(--mu);font-weight:500}#tabs button.on-btn{color:#fff}
 #tools{top:95px}
 .dia{background:var(--c);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);display:grid;place-items:center;text-align:center;box-shadow:none}.dia .tx{height:auto}
-body[data-k=w] .it .tx{font-family:inherit;font-size:inherit}body[data-k=w] .it:not(.text){font-size:16px}body[data-k=w] .it[style*="font-family"] .tx{font-family:inherit}.code .e,.swc .tx{font-family:"JetBrains Mono",ui-monospace,monospace}
+body[data-k=w] .it .tx{font-family:Caveat,cursive;font-size:21px}body[data-k=w] .it[style*="font-family"] .tx{font-family:inherit}.code .e,.swc .tx{font-family:"JetBrains Mono",ui-monospace,monospace}
 @media print{aside,header,#tabs,#dtb,#tools{display:none!important}body{overflow:visible}#app,main,#stage,#doc{display:block;position:static;height:auto;overflow:visible}}
 .rg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 body[data-k=w] .rect,body[data-k=w] .oval,body[data-k=w] .dia{background:none!important;clip-path:none;box-shadow:none;border-color:transparent}
@@ -186,7 +186,7 @@ body[data-pt=figma] #tools button i,body[data-pt=excal] #tools button i{font-siz
 body:not([data-pt=figma]) #tools [data-a=present]{display:none!important}
 #pm{position:fixed;inset:0;background:#000e;z-index:300;cursor:pointer}#pm .pc{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#fff;background:#0008;padding:4px 12px;border-radius:99px;font-size:12px}
 #insp [data-eye],#insp [data-lk]{float:right;margin-left:4px;cursor:pointer}
-html[data-t=dark] body[data-pt=mila]{--bg:#222;--pn:#2b2b2b;--bd:#363636;--dot:#2d2d2d;--tx:#ececec;--mu:#9a9a9a;--ac:#5b7cfa}
+html[data-t=dark] body[data-pt=mila]{--bg:#222;--pn:#2b2b2b;--bd:#363636;--dot:#4a4a4a;--tx:#ececec;--mu:#9a9a9a;--ac:#5b7cfa}
 body[data-pt=mila] .it:is(.note,.td,.lk,.col,.img,.fl,.tc,.dc,.swc){border-radius:2px!important}
 body[data-pt=mila] #ttl{font-weight:700}body[data-pt=mila] #us .usi{border-radius:2px}
 body[data-pt=mila] #tools{width:56px;padding:10px 0;gap:6px;background:var(--bg);border-right:1px solid var(--bd);overflow-y:auto}
@@ -211,7 +211,15 @@ body:not([data-pt=mila]) #tools :is([data-a=more],[data-a=trash]){display:none!i
 body:not([data-pt=excal]) #tools :is([data-a=laser],[data-a=zen],[data-a=grid]){display:none!important}
 #laser{position:absolute;inset:0;width:100%;height:100%;z-index:80;cursor:crosshair;touch-action:none}
 body.zen :is(#tools,#insp,header,aside,#zoom,#tabs,#emp,#kb){display:none!important}#zx{position:fixed;top:12px;right:12px;z-index:90;display:none}body.zen #zx{display:block}
-#xgb{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:99px;padding:9px 18px;font-size:13px;z-index:120;box-shadow:var(--sh)}#xgb a{color:var(--ac);font-weight:600}.xnl{margin-left:14px;color:var(--mu);text-decoration:none;font-size:14px}.xnl:hover{color:var(--tx)}</style><link rel="stylesheet" href="ui.css?v=4fb16076">
+#xgb{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:99px;padding:9px 18px;font-size:13px;z-index:120;box-shadow:var(--sh)}#xgb a{color:var(--ac);font-weight:600}.xnl{margin-left:14px;color:var(--mu);text-decoration:none;font-size:14px}.xnl:hover{color:var(--tx)}</style><link rel="stylesheet" href="ui.css?v=77406af7">
+<style>/* note and shape text sits in the middle, also while typing */
+.it.note .tx,.it.rect .tx,.it.oval .tx{align-content:center;text-align:center}
+#insp .dt{align-items:end}</style>
+<style>
+#dtb{flex-wrap:wrap}
+@media (max-height:780px),(max-width:980px){.fg-hint{display:none!important}}
+@media (max-width:760px){.fg-wm>button{display:none!important}}
+</style>
 </head>
 <body>
 <div id="boot" role="status" aria-live="polite" aria-label="Loading Mosaic"><div class="bm"><span class="mk" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Mosaic</span></div><p>This is taking longer than usual…</p></div><noscript><p style="font:16px system-ui;padding:40px;max-width:520px;margin:auto">Mosaic needs JavaScript to run. Please turn it on in your browser settings and reload.</p></noscript><div id="app">
@@ -231,8 +239,8 @@ body.zen :is(#tools,#insp,header,aside,#zoom,#tabs,#emp,#kb){display:none!import
 <div id="ask" class="fl" hidden style="top:60px;left:50%;transform:translateX(-50%);gap:8px;padding:8px 12px"><b></b><input></div>
 </div></main></div>
 <input id="fi" type="file" accept="image/*" hidden>
-<script src="config.js?v=d3cbba96"></script><script src="js/app.js?v=91cfa032"></script><script src="js/dialogs.js?v=dcbdc109"></script><script src="js/dnd.js?v=07b73aaf"></script><script src="vendor/supabase.js?v=d3846343"></script><script src="js/02.js?v=506dc98c"></script><script src="js/03.js?v=3d18418d"></script>
-<script src="js/icons.js?v=791aac75"></script><script src="vendor/lz-string.js?v=4a13d534"></script><script src="js/pack.js?v=7ae038d6"></script><script src="js/04.js?v=4de318c0"></script><script src="js/05.js?v=2913765b"></script><script src="js/06.js?v=8608452e"></script><script src="js/07.js?v=dc208aa0"></script><script src="js/08.js?v=19faeb05"></script><script src="js/09.js?v=cc8d1bce"></script><script src="js/10.js?v=85dba5e2"></script><script src="js/11.js?v=db248f7f"></script><style>
+<script src="config.js?v=7509f726"></script><script src="js/app.js?v=820ef9db"></script><script src="vendor/supabase.js?v=d3846343"></script><script src="js/02.js?v=506dc98c"></script><script src="js/03.js?v=3d18418d"></script>
+<script src="js/icons.js?v=791aac75"></script><script src="vendor/lz-string.js?v=4a13d534"></script><script src="js/pack.js?v=7ae038d6"></script><script src="js/04.js?v=9d43405b"></script><script src="js/05.js?v=2913765b"></script><script src="js/06.js?v=8608452e"></script><script src="js/07.js?v=dc208aa0"></script><script src="js/08.js?v=60cb0770"></script><script src="js/09.js?v=cc8d1bce"></script><script src="js/10.js?v=85dba5e2"></script><script src="js/11.js?v=db248f7f"></script><style>
 #pn{flex:1;font:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;padding:2px 6px;margin-left:-4px;min-width:0;text-overflow:ellipsis}
 #pn:hover:not(:disabled){border-color:var(--bd)}#pn:focus-visible{outline:2px solid var(--ac);background:var(--pn)}#fb{text-align:left}
 #ftoast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#191b24;color:#fff;padding:8px 14px;border-radius:99px;font-size:13px;z-index:90;box-shadow:var(--sh)}
@@ -259,8 +267,7 @@ body.zen :is(#tools,#insp,header,aside,#zoom,#tabs,#emp,#kb){display:none!import
 .pc .pn{font-size:17px;font-weight:650;color:var(--tx);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc .pn:hover{color:var(--ac)}
 .pc small{color:var(--mu)}.pc .ac{display:flex;gap:6px;margin-top:4px}.pc .ac button{font-size:12px;padding:3px 9px}
 .rl{align-self:flex-start;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}.rl.ow{background:#dcfae6;color:#067647}.rl.ed{background:#e0e7ff;color:#3538cd}.rl.rd{background:#fef0c7;color:#93370d}
-#xh .em{color:var(--mu)}.xg .em{grid-column:1/-1;margin:0}#xh .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#xhb{text-align:left;margin-bottom:6px}</style><script src="js/core.js?v=bcd0d9b5"></script><script src="js/13.js?v=32ea2838"></script><script src="js/14.js?v=8cebc446"></script><script src="js/gamedesign.js?v=c2b2c09d"></script><script src="js/ui.js?v=b266efcd"></script><script src="js/settings.js?v=7b656a1c"></script><script src="js/15.js?v=8754f950"></script><script src="js/16.js?v=43b3686c"></script><script src="js/docfmt.js?v=a3dcac61"></script><script src="js/doclink.js?v=e0b3c28d"></script>
-<script src="js/store.js?v=79d08b69"></script><style>
+#xh .em{color:var(--mu)}.xg .em{grid-column:1/-1;margin:0}#xh .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#xhb{text-align:left;margin-bottom:6px}</style><script src="js/core.js?v=88f95a57"></script><script src="js/13.js?v=0b643b8b"></script><script src="js/14.js?v=8cebc446"></script><script src="js/gamedesign.js?v=c2b2c09d"></script><script src="js/ui.js?v=b266efcd"></script><script src="js/settings.js?v=e748f648"></script><script src="js/15.js?v=8754f950"></script><script src="js/16.js?v=43b3686c"></script><script src="js/store.js?v=9ff5fbe5"></script><style>
 #clb{display:none!important}
 #xm{position:fixed;inset:0;z-index:400;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}#xm[hidden]{display:none}
 .mb{background:var(--pn);color:var(--tx);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);width:min(640px,100%);max-height:88vh;display:flex;flex-direction:column}
@@ -594,4 +601,5 @@ body[data-pt=figma] #zoom{display:none}
   #fgWel .fg-cap{font-size:20px}
   #fgWel .fg-wm{min-width:0;width:min(320px,92vw)}
 }
-</style></body></html>
+</style><script src="js/sidebar-scroll.js"></script>
+</body></html>
