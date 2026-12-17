@@ -41,8 +41,9 @@ jobs:
         run: |
           A=${{ matrix.appimage }}
           curl -sSL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-$A.AppImage
-          curl -sSL -o linuxdeploy-qt https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-$A.AppImage
-          chmod +x linuxdeploy linuxdeploy-qt
+          curl -sSL -o linuxdeploy-plugin-qt https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-$A.AppImage
+          chmod +x linuxdeploy linuxdeploy-plugin-qt
+          export PATH="$PWD:$PATH" # linuxdeploy looks plugins up by name
           export QML_SOURCES_PATHS="$PWD/qml" QMAKE=$(command -v qmake6) EXTRA_QT_MODULES="webenginecore;webview" APPIMAGE_EXTRACT_AND_RUN=1 LINUXDEPLOY_OUTPUT_VERSION=${{ github.ref_name }}
           cp web/icon-512.png mosaic.png
           ./linuxdeploy --appdir AppDir -d platform/linux/mosaic.desktop -i mosaic.png --plugin qt --output appimage
@@ -80,7 +81,7 @@ jobs:
           name: Mosaic-windows-x64
           path: Mosaic-windows-x64.zip
   macos:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: jurplel/install-qt-action@v4
@@ -131,7 +132,7 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: '${{ env.QT_VERSION }}'
-          host: linux
+          host: all_os # Qt 6.7+ publishes Android here
           target: android
           arch: '${{ matrix.qt }}'
           modules: qtwebview
@@ -245,7 +246,7 @@ jobs:
           path: dist/*.deb
   ios-unsigned:
     # iPhone/iPad app without code signing. Needs re-signing before it installs (see the note at the top).
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Qt for the build machine (needed as host tools)
