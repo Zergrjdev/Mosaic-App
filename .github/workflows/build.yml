@@ -46,6 +46,8 @@ jobs:
           export PATH="$PWD:$PATH" # linuxdeploy looks plugins up by name
           export QML_SOURCES_PATHS="$PWD/qml" QMAKE=$(command -v qmake6) EXTRA_QT_MODULES="webenginecore;webview" APPIMAGE_EXTRACT_AND_RUN=1 LINUXDEPLOY_OUTPUT_VERSION=${{ github.ref_name }}
           cp web/icon-512.png mosaic.png
+          # NSS loads these at run time, so bundle them too: mixing ours with the PC's copy crashes on newer distros
+          mkdir -p AppDir/usr/lib && for n in softokn3 freebl3 freeblpriv3 nssckbi; do cp -L "$(find /usr/lib/$A-linux-gnu -name "lib$n.so" | head -n 1)" AppDir/usr/lib/; done
           ./linuxdeploy --appdir AppDir -d platform/linux/mosaic.desktop -i mosaic.png --plugin qt --output appimage
           mv Mosaic*.AppImage Mosaic-linux-${{ matrix.arch }}.AppImage
       - uses: actions/upload-artifact@v4
@@ -145,6 +147,9 @@ jobs:
         run: |
           Q=${{ runner.temp }}/qt/Qt/${{ env.QT_VERSION }}
           export ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.1.10909125
+          # the all_os Android packages can arrive without execute permission
+          chmod -R +x $Q/${{ matrix.qt }}/bin
+          find $Q/${{ matrix.qt }} -name gradlew -exec chmod +x {} +
           $Q/${{ matrix.qt }}/bin/qt-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DQT_HOST_PATH=$Q/gcc_64 -DANDROID_SDK_ROOT=$ANDROID_HOME -DANDROID_NDK_ROOT=$ANDROID_NDK_ROOT \
             -DQT_ANDROID_ABIS=${{ matrix.abi }}
