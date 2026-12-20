@@ -33,17 +33,27 @@ function recv(m,from,host){
  L.forEach(([k,a])=>a.forEach(v=>{if(!(v&&S[k]&&/^[\w-]{1,40}$/.test(v.id)&&typeof v.u==='number'))return;const o=S[k][v.id];if(!o||o.u<v.u){S[k][v.id]=v;ch=1}}));
  if(ch){persist();refresh()}}
 /* cloud (Supabase REST: one row per object, polled) */
-var CL={since:'',seen:{},q:{},t:0,b:0},CH=null,RT=0;
-const hdr=()=>({apikey:CFG.key,...(CFG.key.startsWith('eyJ')?{Authorization:'Bearer '+CFG.key}:{}),'Content-Type':'application/json',...(window.MZ&&MZ.sec?{'x-room':room,...(MZ.k?{'x-edit':MZ.k}:{})}:{})}),EP=()=>CFG.url+'/rest/v1/mosaic_items';
+var CL={since:{},seen:{},q:{},t:0,b:0},CH=null,RT=0;
+const hdr=(c=CFG)=>({apikey:c.key,...(c.key.startsWith('eyJ')?{Authorization:'Bearer '+c.key}:{}),'Content-Type':'application/json',...(window.MZ&&MZ.sec?{'x-room':room,...(MZ.k?{'x-edit':MZ.k}:{})}:{})}),EP=(c=CFG)=>c.url+'/rest/v1/mosaic_items';
+/* Overflow: when one Supabase is full, saves move on to the next one. Reads merge all of them (newest wins). */
+let OVF=[],WI=0;
+const targets=()=>[CFG,...OVF],isFull=(s,b)=>s===402||s===507||/25006|53100|read-only transaction|disk full|quota/i.test(b);
+function addSpill(l){(Array.isArray(l)?l:[]).forEach(c=>{if(c&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.url)&&typeof c.key==='string'&&!targets().some(x=>x.url===c.url))OVF.push({url:c.url,key:c.key})})}
+/* Only the owner of the main Supabase shares their other protected ones, so collaborators can read the overflow. */
+function ownSpill(){const x=window.MosaicCtx,l=x&&x.connList?x.connList():[];if(RO||!(window.MZ&&MZ.sec)||!l.some(c=>c.u===CFG.url&&c.sec))return;const n=OVF.length;addSpill(l.filter(c=>c.sec).map(c=>({url:c.u,key:c.k})));if(OVF.length>n)cloudPush('spill',{id:'list',u:Date.now(),l:OVF})}
+
 function cloudPush(k,v){if(!CFG||RO)return;CL.q[k+'/'+v.id]={room,k,id:v.id,v,u:v.u};if(!CL.t)CL.t=setTimeout(()=>{CL.t=0;flushCloud()},200)}
 async function flushCloud(){const rows=Object.values(CL.q);if(!rows.length)return;CL.q={};cs='saving…';st();
- try{const r=await fetch(EP()+'?on_conflict=room,k,id',{method:'POST',headers:{...hdr(),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows.map(o=>({room:o.room,k:o.k,id:o.id,v:o.v})))});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,100));cs='saved online'}
+ try{const body=JSON.stringify(rows.map(o=>({room:o.room,k:o.k,id:o.id,v:o.v}))),all=targets();let err='';
+  for(let n=0;n<all.length;n++){const i=(WI+n)%all.length,c=all[i],r=await fetch(EP(c)+'?on_conflict=room,k,id',{method:'POST',headers:{...hdr(c),Prefer:'resolution=merge-duplicates,return=minimal'},body});
+   if(r.ok){WI=i;err='';break}const m=await r.text();err=r.status+' '+m.slice(0,100);if(!isFull(r.status,m))break;err='storage full, add another Supabase in Settings → Storage'}
+  if(err)throw new Error(err);cs='saved online'}
  catch(e){rows.forEach(o=>CL.q[o.k+'/'+o.id]=o);cs='cloud save failed ('+e.message+') — kept in this browser, retrying'}st()}
-async function pull(first){if(!CFG)return;try{let a;do{const r=await fetch(EP()+'?room=eq.'+encodeURIComponent(room)+(CL.since?'&updated_at=gt.'+encodeURIComponent(CL.since):'')+'&select=k,id,v,updated_at&order=updated_at.asc&limit=1000',{headers:hdr()});if(!r.ok)throw new Error(r.status);a=await r.json();
-  if(a.length){CL.since=a[a.length-1].updated_at;a.forEach(o=>CL.seen[o.k+'/'+o.id]=(o.v&&o.v.u)||0);recv({k:'rows',a})}}while(a.length>=1000);
+async function pull(first){if(!CFG)return;try{ownSpill();const all=targets();for(let i=0;i<all.length;i++){const c=all[i];try{let a;do{const s=CL.since[c.url],r=await fetch(EP(c)+'?room=eq.'+encodeURIComponent(room)+(s?'&updated_at=gt.'+encodeURIComponent(s):'')+'&select=k,id,v,updated_at&order=updated_at.asc&limit=1000',{headers:hdr(c)});if(!r.ok)throw new Error(r.status);a=await r.json();
+  if(a.length){CL.since[c.url]=a[a.length-1].updated_at;a.forEach(o=>{if(o.k==='spill'){addSpill(o.v&&o.v.l);all.push(...OVF.filter(x=>!all.includes(x)));return}const K=o.k+'/'+o.id;CL.seen[K]=Math.max(CL.seen[K]||0,(o.v&&o.v.u)||0)});recv({k:'rows',a})}}while(a.length>=1000)}catch(e){if(!i)throw e;console.warn('[mosaic] overflow storage unreachable',c.url,e.message)}}
  CL.ok=1;if(!YRd){YRd=1;yGo()}if(first)['pg','it','cm'].forEach(k=>Object.values(S[k]).forEach(v=>v.u>(CL.seen[k+'/'+v.id]||0)&&cloudPush(k,v)));
  if(Object.keys(CL.q).length)flushCloud();else cs='saved online'}catch(e){cs='cloud unreachable ('+e.message+') — working in this browser'}st()}
-async function cloudInit(){if(!CFG)return;await pull(1);let pt=0;setInterval(()=>{if(document.hidden)return;if(RT&&++pt%4)return;pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+async function cloudInit(){if(!CFG)return;await pull(1);let pt=0;setInterval(()=>{if(document.hidden)return;if(RT&&!OVF.length&&++pt%4)return;pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
  if(!window.supabase){cs+=' · live updates unavailable (library blocked), checking every 15s';st();return}
  try{const c=supabase.createClient(CFG.url,CFG.key);CH=c.channel('mosaic-'+room);
   CH.on('postgres_changes',{event:'*',schema:'public',table:'mosaic_items',filter:'room=eq.'+room},p=>{const o=p.new;if(o&&o.k&&o.v)recv({k:'rows',a:[o]})});
@@ -124,6 +134,15 @@ function sync(){const L=Object.values(S.it).filter(i=>i.p===cur&&!i.del&&i.ty!==
  L.forEach(i=>{let e=els.get(i.id);if(!e){e=build(i);els.set(i.id,e);w.appendChild(e);if(SL.has(i.id))e.classList.add('sel')}paint(e,i)});drawCn();tagSel();cmts()}
 function add(ty,o){if(RO)return;const[W,H,c,t]=DEF[ty],r=cv.getBoundingClientRect(),j=Math.random()*40-20,i={id:uid(),p:cur,ty,w:W,h:H,c,t,z:ty==='frame'?0:zmax()+1,x:(r.width/2-V.x)/V.z-W/2+j,y:(r.height/2-V.y)/V.z-H/2+j,...o};
  put('it',i);sync();pick(i.id);if(ty!=='img'&&ty!=='lk'&&ty!=='bdc')edit(els.get(i.id))}
+/* Paste text, links and pictures (for example copied from Milanote) onto the board as cards. */
+addEventListener('paste',e=>{const d=e.clipboardData,a=document.activeElement;if(RO||cv.hidden||!d||d.files.length||e.target.isContentEditable||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))return;
+ const doc=new DOMParser().parseFromString(d.getData('text/html'),'text/html'),pics=[...doc.images].map(m=>m.getAttribute('src')).filter(s=>/^(https:|data:image\/)/.test(s));
+ doc.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));
+ let parts=[...doc.body.querySelectorAll('p,li,h1,h2,h3,h4,pre,blockquote')].filter(x=>!x.querySelector('p,li')).map(x=>x.textContent.trim()).filter(Boolean);
+ if(!parts.length)parts=(d.getData('text/plain')||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+ const all=[...pics.map(s=>['img',s]),...parts.map(s=>[/^https?:\/\/\S+$/.test(s)?'lk':'note',s])].slice(0,100);if(!all.length)return;e.preventDefault();
+ const r=cv.getBoundingClientRect(),x=(r.width/2-V.x)/V.z-420,y=(r.height/2-V.y)/V.z-200;
+ all.forEach(([ty,s],n)=>add(ty,{t:s,x:x+(n%4)*280,y:y+Math.floor(n/4)*220}));document.activeElement.blur()});
 function img(f,at){const R=new FileReader;R.onload=()=>{const m=new Image;m.onload=()=>{const k=Math.min(1,MP.opt('imgMax',900)/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);
  const W=260,H=W*c.height/c.width;add('img',{t:c.toDataURL('image/jpeg',MP.opt('imgQuality',.82)),w:W,h:H,...(at&&{x:at.x-W/2,y:at.y-H/2})})};m.src=R.result};R.readAsDataURL(f)}
 $('#tools').innerHTML=[['note','▤ Note'],['text','T Text'],['rect','▢ Rect'],['oval','◯ Oval'],['dia','◇ Diamond'],['pgn','⬡ Polygon'],['star','★ Star'],['frame','▭ Frame'],['img','▣ Image'],['lk','↗ Link'],['col','▥ Column'],['td','☑ To-do'],['swc','◧ Swatch'],['bdc','▦ Sub-board'],['cm','⤳ Arrow'],['pen','✎ Pen'],['dv','― Divider'],['tc','▦ Table'],['dc','☰ Doc'],['fl','📎 File'],['sk','✏ Sketch'],['er','⌫ Erase'],['undo','↶'],['redo','↷']].map(([k,l])=>`<button data-a="${k}" title="${[...l].slice(2).join('')||k}" aria-label="${[...l].slice(2).join('')||k}"><i>${MosaicIcons.tool(k)}</i><span class="tl">${[...l].slice(2).join('')}</span></button>`).join('');
@@ -166,10 +185,11 @@ insp.oninput=e=>{const q=e.target.dataset.k;if(!q)return;const v=e.target.value,
  SL.forEach(k=>{const j=S.it[k];if(j&&['note','rect','oval','dia','col','swc','pen'].includes(j.ty)){j.c=v;if(j.ty==='swc')j.t=v.toUpperCase();put('it',j);els.get(k)&&paint(els.get(k),j)}})};
 /* connectors */
 var SV=document.createElementNS('http://www.w3.org/2000/svg','svg');SV.id='cn';w.insertBefore(SV,w.firstChild);
-function ep(a,b){const cx=a.x+a.w/2,cy=a.y+a.h/2,tx=b.x+b.w/2-cx,ty=b.y+b.h/2-cy;if(!tx&&!ty)return[cx,cy];const k=a.ty==='oval'?1/Math.hypot(tx/(a.w/2),ty/(a.h/2)):Math.min(a.w/2/(Math.abs(tx)||1e-9),a.h/2/(Math.abs(ty)||1e-9));return[cx+tx*k,cy+ty*k]}
+const vb=i=>i.ty==='bdc'?{ty:i.ty,x:i.x+i.w/2-34,y:i.y,w:68,h:68}:i;
+function ep(a,b){a=vb(a);b=vb(b);const cx=a.x+a.w/2,cy=a.y+a.h/2,tx=b.x+b.w/2-cx,ty=b.y+b.h/2-cy;if(!tx&&!ty)return[cx,cy];const k=a.ty==='oval'?1/Math.hypot(tx/(a.w/2),ty/(a.h/2)):Math.min(a.w/2/(Math.abs(tx)||1e-9),a.h/2/(Math.abs(ty)||1e-9));return[cx+tx*k,cy+ty*k]}
 function head(p,q,c){const a=Math.atan2(p[1]-q[1],p[0]-q[0]),L=13,f=d=>`${p[0]-L*Math.cos(a+d)} ${p[1]-L*Math.sin(a+d)}`;return`<path d="M${p[0]} ${p[1]}L${f(-.42)}L${f(.42)}z" fill="${c}"/>`}
 function cnSvg(c,ex){const a=S.it[c.a],b=S.it[c.b],p=ep(a,b),q=ep(b,a),on=!ex&&SL.has(c.id),col=on?'#5b5bf0':c.c||'#8a8ea0',ah=c.ah==null?1:c.ah;
- return`<path d="${EL(c,p,q)}" stroke="${col}" stroke-width="${on?3:2}" fill="none"${c.dsh?' stroke-dasharray="7 5"':''}/>`+(ah?head(q,c.el?[q[0]-(q[0]>p[0]?9:-9),q[1]]:p,col):'')+(ah==2?head(p,c.el?[p[0]+(q[0]>p[0]?9:-9),p[1]]:q,col):'')}
+ return`<path d="${EL(c,ah==2?trim(p,q):p,ah?trim(q,p):q)}" stroke="${col}" stroke-width="${on?3:2}" fill="none"${c.dsh?' stroke-dasharray="7 5"':''}/>`+(ah?head(q,c.el?[q[0]-(q[0]>p[0]?9:-9),q[1]]:p,col):'')+(ah==2?head(p,c.el?[p[0]+(q[0]>p[0]?9:-9),p[1]]:q,col):'')}
 function drawCn(){if(!SV)return;let h='';Object.values(S.it).forEach(c=>{if(c.ty!=='cn'||c.del||c.p!==cur)return;const a=S.it[c.a],b=S.it[c.b];if(!a||!b||a.del||b.del)return;const p=ep(a,b),q=ep(b,a);h+=`<path class="h" data-cn="${c.id}" d="${EL(c,p,q)}"/>`+cnSvg(c)});
  if(TL)h+=`<path d="M${TL[0]} ${TL[1]}L${TL[2]} ${TL[3]}" stroke="#5b5bf0" stroke-width="2" stroke-dasharray="5 4" fill="none"/>`;if(MQ)h+=`<rect x="${Math.min(MQ[0],MQ[2])}" y="${Math.min(MQ[1],MQ[3])}" width="${Math.abs(MQ[2]-MQ[0])}" height="${Math.abs(MQ[3]-MQ[1])}" fill="#5b5bf01f" stroke="#5b5bf0"/>`;if(PD)h+=`<path d="${pth(PD)}" stroke="${PC}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;SV.innerHTML=h+(self.GD||[]).map(g=>`<path d="${g[0]==='v'?`M${g[1]} -99999V99999`:`M-99999 ${g[1]}H99999`}" stroke="#f24e8b" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}
 function subBoard(at){const p={id:uid(),t:'b',n:'Sub-board',o:Math.max(0,...pages().map(q=>q.o))+1,par:cur};put('pg',p);add('bdc',{ref:p.id,t:'',...(at&&{x:at.x-105,y:at.y-45})});renderList()}
@@ -380,6 +400,7 @@ $('#tp').onclick=e=>{const t=TP[e.target.dataset.t];if(!t||RO)return;const L=Obj
 /* ---------- shapes, rough, elbow, effects, rulers, pdf, rich doc, files ---------- */
 const PT=(t,x,y,w,h)=>(t==='dia'?[[.5,0],[1,.5],[.5,1],[0,.5]]:t==='pgn'?Array.from({length:6},(_,k)=>[.5+.5*Math.cos(k*1.0472-1.5708),.5+.5*Math.sin(k*1.0472-1.5708)]):Array.from({length:10},(_,k)=>{const r=k%2?.2:.5,a=k*.6283-1.5708;return[.5+r*Math.cos(a),.5+r*Math.sin(a)]})).map(([a,b])=>(x+a*w)+','+(y+b*h)).join(' '),
 EL=(c,p,q)=>c.el?`M${p[0]} ${p[1]}H${(p[0]+q[0])/2}V${q[1]}H${q[0]}`:`M${p[0]} ${p[1]}L${q[0]} ${q[1]}`;
+function trim(p,q){const d=Math.hypot(q[0]-p[0],q[1]-p[1])||1,k=Math.min(10,d/3)/d;return[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k]}
 function rough(e,i){let g=e.querySelector('.rg');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('class','rg');e.prepend(g)}
  const{w,h}=i,r=i.ro==null?1:i.ro,sd=[...i.id].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),rn=n=>((Math.sin(sd+n*12.9898)*43758.5453)%1)*r*2.5,
  P=i.ty==='rect'?[[0,0],[w,0],[w,h],[0,h],[0,0]]:i.ty==='dia'?[[w/2,0],[w,h/2],[w/2,h],[0,h/2],[w/2,0]]:Array.from({length:25},(_,k)=>[w/2+w/2*Math.cos(k/24*6.2832),h/2+h/2*Math.sin(k/24*6.2832)]),
