@@ -30,8 +30,7 @@ jobs:
           sudo apt-get install -y cmake ninja-build file libfuse2t64 \
             qt6-base-dev qt6-declarative-dev qt6-webview-dev qt6-webengine-dev qt6-tools-dev \
             qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtwebview qml6-module-qtqml-workerscript \
-            qml6-module-qtquick-templates qml6-module-qtquick-layouts qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
-            qml6-module-qtwebengine qml6-module-qtwebengine-controlsdelegates qml6-module-qtwebchannel
+            qml6-module-qtquick-templates qml6-module-qtquick-layouts qml6-module-qtquick-controls qml6-module-qtquick-dialogs
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -41,9 +40,11 @@ jobs:
         run: |
           A=${{ matrix.appimage }}
           curl -sSL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-$A.AppImage
-          curl -sSL -o linuxdeploy-qt https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-$A.AppImage
-          chmod +x linuxdeploy linuxdeploy-qt
-          export QML_SOURCES_PATHS="$PWD/qml" QMAKE=$(command -v qmake6) EXTRA_QT_MODULES="webenginecore;webview" APPIMAGE_EXTRACT_AND_RUN=1 LINUXDEPLOY_OUTPUT_VERSION=${{ github.ref_name }}
+          curl -sSL -o linuxdeploy-plugin-qt-$A.AppImage https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-$A.AppImage
+          chmod +x linuxdeploy linuxdeploy-plugin-qt-$A.AppImage
+          # linuxdeploy finds "--plugin qt" by looking for an executable called linuxdeploy-plugin-qt* in its own folder or on PATH
+          export PATH="$PWD:$PATH"
+          export QMAKE=$(command -v qmake6) EXTRA_QT_MODULES="webenginecore;webview" QML_SOURCES_PATHS="$PWD/qml" APPIMAGE_EXTRACT_AND_RUN=1 LINUXDEPLOY_OUTPUT_VERSION=${{ github.ref_name }}
           cp web/icon-512.png mosaic.png
           ./linuxdeploy --appdir AppDir -d platform/linux/mosaic.desktop -i mosaic.png --plugin qt --output appimage
           mv Mosaic*.AppImage Mosaic-linux-${{ matrix.arch }}.AppImage
@@ -80,7 +81,7 @@ jobs:
           name: Mosaic-windows-x64
           path: Mosaic-windows-x64.zip
   macos:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: jurplel/install-qt-action@v4
@@ -131,7 +132,7 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: '${{ env.QT_VERSION }}'
-          host: linux
+          host: all_os
           target: android
           arch: '${{ matrix.qt }}'
           modules: qtwebview
@@ -245,7 +246,7 @@ jobs:
           path: dist/*.deb
   ios-unsigned:
     # iPhone/iPad app without code signing. Needs re-signing before it installs (see the note at the top).
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Qt for the build machine (needed as host tools)
@@ -261,7 +262,7 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: '${{ env.QT_VERSION }}'
-          host: mac
+          host: all_os
           target: ios
           arch: ios
           modules: qtwebview
