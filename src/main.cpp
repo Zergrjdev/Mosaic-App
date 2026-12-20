@@ -36,11 +36,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("assets", &server);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, [] { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    engine.load(QUrl(QStringLiteral("qrc:/qml/MainLinux.qml")));
-#else
     engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
-#endif
 
     return app.exec();
 }
