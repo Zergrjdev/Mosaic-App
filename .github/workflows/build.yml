@@ -262,7 +262,7 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: '${{ env.QT_VERSION }}'
-          host: all_os
+          host: mac
           target: ios
           arch: ios
           modules: qtwebview
