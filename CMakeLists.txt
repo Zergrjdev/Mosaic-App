@@ -61,4 +61,5 @@ endif()
 install(TARGETS Mosaic
     BUNDLE DESTINATION .
     RUNTIME DESTINATION bin
+    LIBRARY DESTINATION lib  # Android builds the app as a MODULE library and requires this
 )
