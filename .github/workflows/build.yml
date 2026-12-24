@@ -46,13 +46,28 @@ jobs:
           export PATH="$PWD:$PATH"
           export QMAKE=$(command -v qmake6) EXTRA_QT_MODULES="webenginecore;webview" QML_SOURCES_PATHS="$PWD/qml" APPIMAGE_EXTRACT_AND_RUN=1 LINUXDEPLOY_OUTPUT_VERSION=${{ github.ref_name }}
           cp web/icon-512.png mosaic.png
-          # linuxdeploy-plugin-qt does not know that QtWebView needs its backend plugin (loaded at run time, so no
-          # library links to it). Without plugins/webview the app prints "No WebView plug-in found!" and shows a
-          # blank window. Putting it into the AppDir also makes linuxdeploy pull in the WebEngine libraries it needs.
-          mkdir -p AppDir/usr/plugins
-          cp -r "$($QMAKE -query QT_INSTALL_PLUGINS)/webview" AppDir/usr/plugins/
+          # QtWebView loads its backend plugin (plugins/webview) and the WebEngine libraries at run time, so nothing
+          # links to them and linuxdeploy-plugin-qt does not bundle them. If they are missing from the AppImage the
+          # plugin loads the *host's* newer Qt libraries instead (e.g. on Arch/CachyOS) and fails with
+          # "version Qt_6.x not found" -> "No WebView plug-in found!" -> blank window. So bundle them explicitly.
+          QT_PLUGINS_DIR="$($QMAKE -query QT_INSTALL_PLUGINS)"; QT_LIBS_DIR="$($QMAKE -query QT_INSTALL_LIBS)"
+          QT_LIBEXEC_DIR="$($QMAKE -query QT_INSTALL_LIBEXECS)"; QT_DATA_DIR="$($QMAKE -query QT_INSTALL_DATA)"
+          mkdir -p AppDir/usr/plugins AppDir/usr/libexec AppDir/usr/resources AppDir/usr/translations AppDir/apprun-hooks
+          cp -r "$QT_PLUGINS_DIR/webview" AppDir/usr/plugins/
+          cp "$QT_LIBEXEC_DIR/QtWebEngineProcess" AppDir/usr/libexec/
+          cp -r "$QT_DATA_DIR"/resources/. AppDir/usr/resources/ || echo "::warning::no WebEngine resources in $QT_DATA_DIR/resources"
+          cp -r "$QT_DATA_DIR/translations/qtwebengine_locales" AppDir/usr/translations/ || echo "::warning::no WebEngine locales found"
+          LIB_ARGS=()
+          for l in WebEngineCore WebEngineQuick WebEngineQuickDelegatesQml WebViewQuick WebView WebChannel WebChannelQuick Positioning; do
+            if [ -e "$QT_LIBS_DIR/libQt6$l.so.6" ]; then LIB_ARGS+=(--library "$QT_LIBS_DIR/libQt6$l.so.6"); fi
+          done
+          printf '%s\n' \
+            'export QTWEBENGINEPROCESS_PATH="$APPDIR/usr/libexec/QtWebEngineProcess"' \
+            'export QTWEBENGINE_RESOURCES_PATH="$APPDIR/usr/resources"' \
+            'export QTWEBENGINE_LOCALES_PATH="$APPDIR/usr/translations/qtwebengine_locales"' \
+            > AppDir/apprun-hooks/webengine.sh
           export EXTRA_QT_PLUGINS="webview"
-          ./linuxdeploy --appdir AppDir -d platform/linux/mosaic.desktop -i mosaic.png --plugin qt --output appimage
+          ./linuxdeploy --appdir AppDir "${LIB_ARGS[@]}" --executable AppDir/usr/libexec/QtWebEngineProcess -d platform/linux/mosaic.desktop -i mosaic.png --plugin qt --output appimage
           mv Mosaic*.AppImage Mosaic-linux-${{ matrix.arch }}.AppImage
       - uses: actions/upload-artifact@v4
         with:
@@ -61,6 +76,8 @@ jobs:
       - name: Check the AppImage really draws the page
         run: |
           sudo apt-get install -y xvfb imagemagick x11-utils curl
+          # Remove the system Qt so the AppImage can only use what it carries (like on a user's machine)
+          sudo apt-get remove -y --purge 'libqt6*' 'qt6-*' 'qml6-*' || true
           bash platform/linux/check-appimage.sh Mosaic-linux-${{ matrix.arch }}.AppImage appimage-screenshot.png
       - uses: actions/upload-artifact@v4
         if: always()
