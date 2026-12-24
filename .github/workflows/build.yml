@@ -63,6 +63,7 @@ jobs:
             if [ -e "$QT_LIBS_DIR/libQt6$l.so.6" ]; then LIB_ARGS+=(--library "$QT_LIBS_DIR/libQt6$l.so.6"); fi
           done
           printf '%s\n' \
+            ': "${APPDIR:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"' \
             'export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"' \
             'export QTWEBENGINEPROCESS_PATH="$APPDIR/usr/libexec/QtWebEngineProcess"' \
             'export QTWEBENGINE_RESOURCES_PATH="$APPDIR/usr/resources"' \
