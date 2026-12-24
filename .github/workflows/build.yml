@@ -69,7 +69,10 @@ jobs:
             'export QTWEBENGINE_LOCALES_PATH="$APPDIR/usr/translations/qtwebengine_locales"' \
             > AppDir/apprun-hooks/webengine.sh
           export EXTRA_QT_PLUGINS="webview"
-          ./linuxdeploy --appdir AppDir "${LIB_ARGS[@]}" --executable AppDir/usr/libexec/QtWebEngineProcess -d platform/linux/mosaic.desktop -i mosaic.png --plugin qt --output appimage
+          # Chromium dlopens the host's NSS modules (libsoftokn3 etc.); a bundled, older libnssutil3 then clashes with them
+          # ("NSSUTIL_3.108 not found" -> crash on start). NSS must come from the host, so never bundle it.
+          NSS_EXCLUDES=(--exclude-library 'libnss3.so*' --exclude-library 'libnssutil3.so*' --exclude-library 'libsmime3.so*' --exclude-library 'libssl3.so*' --exclude-library 'libnspr4.so*' --exclude-library 'libplc4.so*' --exclude-library 'libplds4.so*')
+          ./linuxdeploy --appdir AppDir "${LIB_ARGS[@]}" "${NSS_EXCLUDES[@]}" --executable AppDir/usr/libexec/QtWebEngineProcess -d platform/linux/mosaic.desktop -i mosaic.png --plugin qt --output appimage
           mv Mosaic*.AppImage Mosaic-linux-${{ matrix.arch }}.AppImage
       - uses: actions/upload-artifact@v4
         with:
