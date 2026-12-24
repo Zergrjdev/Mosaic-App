@@ -49,7 +49,8 @@ jobs:
           # QtWebView loads its backend plugin (plugins/webview) and the WebEngine libraries at run time, so nothing
           # links to them and linuxdeploy-plugin-qt does not bundle them. If they are missing from the AppImage the
           # plugin loads the *host's* newer Qt libraries instead (e.g. on Arch/CachyOS) and fails with
-          # "version Qt_6.x not found" -> "No WebView plug-in found!" -> blank window. So bundle them explicitly.
+          # "version Qt_6.x not found" -> "No WebView plug-in found!" -> blank window. So bundle them explicitly, and
+          # (hook below) make the bundled lib folder win over the host's /usr/lib for the run-time-loaded plugin.
           QT_PLUGINS_DIR="$($QMAKE -query QT_INSTALL_PLUGINS)"; QT_LIBS_DIR="$($QMAKE -query QT_INSTALL_LIBS)"
           QT_LIBEXEC_DIR="$($QMAKE -query QT_INSTALL_LIBEXECS)"; QT_DATA_DIR="$($QMAKE -query QT_INSTALL_DATA)"
           mkdir -p AppDir/usr/plugins AppDir/usr/libexec AppDir/usr/resources AppDir/usr/translations AppDir/apprun-hooks
@@ -62,6 +63,7 @@ jobs:
             if [ -e "$QT_LIBS_DIR/libQt6$l.so.6" ]; then LIB_ARGS+=(--library "$QT_LIBS_DIR/libQt6$l.so.6"); fi
           done
           printf '%s\n' \
+            'export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"' \
             'export QTWEBENGINEPROCESS_PATH="$APPDIR/usr/libexec/QtWebEngineProcess"' \
             'export QTWEBENGINE_RESOURCES_PATH="$APPDIR/usr/resources"' \
             'export QTWEBENGINE_LOCALES_PATH="$APPDIR/usr/translations/qtwebengine_locales"' \
