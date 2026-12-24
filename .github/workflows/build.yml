@@ -46,12 +46,28 @@ jobs:
           export PATH="$PWD:$PATH"
           export QMAKE=$(command -v qmake6) EXTRA_QT_MODULES="webenginecore;webview" QML_SOURCES_PATHS="$PWD/qml" APPIMAGE_EXTRACT_AND_RUN=1 LINUXDEPLOY_OUTPUT_VERSION=${{ github.ref_name }}
           cp web/icon-512.png mosaic.png
+          # linuxdeploy-plugin-qt does not know that QtWebView needs its backend plugin (loaded at run time, so no
+          # library links to it). Without plugins/webview the app prints "No WebView plug-in found!" and shows a
+          # blank window. Putting it into the AppDir also makes linuxdeploy pull in the WebEngine libraries it needs.
+          mkdir -p AppDir/usr/plugins
+          cp -r "$($QMAKE -query QT_INSTALL_PLUGINS)/webview" AppDir/usr/plugins/
+          export EXTRA_QT_PLUGINS="webview"
           ./linuxdeploy --appdir AppDir -d platform/linux/mosaic.desktop -i mosaic.png --plugin qt --output appimage
           mv Mosaic*.AppImage Mosaic-linux-${{ matrix.arch }}.AppImage
       - uses: actions/upload-artifact@v4
         with:
           name: Mosaic-linux-${{ matrix.arch }}
           path: Mosaic-linux-${{ matrix.arch }}.AppImage
+      - name: Check the AppImage really draws the page
+        run: |
+          sudo apt-get install -y xvfb imagemagick x11-utils curl
+          bash platform/linux/check-appimage.sh Mosaic-linux-${{ matrix.arch }}.AppImage appimage-screenshot.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appimage-screenshot-${{ matrix.arch }}
+          path: appimage-screenshot.png
+          if-no-files-found: ignore
   windows:
     runs-on: windows-latest
     steps:
